@@ -8,11 +8,30 @@ input is `data/kg/triples.csv`.
 
 ## Current build artifact
 
-The repository branch does not contain `data/processed/openfda_triples_p1_9.jsonl`.
-The locally available Ganavi partitions 1-5 intermediate corpus was reprocessed using
-Sudarshan's finalized held-out reference. This produced 63,993 clean chunks and
-201,613 triples in the local processed outputs. `src/kg/build_kg.py` uses those outputs
-when present, otherwise it falls back to the checked-in test artifacts.
+The canonical OpenFDA triple source supplied by Disha is available locally at
+`D:\disk C\truthful_rag_kg_triples\openfda_triples_p1_9.jsonl`. Its contents are
+CSV (header: `subject,relation,object,chunk_id,source`) despite the `.jsonl` suffix.
+It contains 461,655 rows across 119,141 chunk IDs. Each of those IDs resolves to
+`data/processed/chunks.jsonl`; no ID remapping was needed. Disha's second copy is
+byte-identical.
+
+The current Ganavi KG was rebuilt from this OpenFDA source. The build produced
+337,313 deduplicated triples after chunk and held-out filtering; `kg_filter` retained
+100,000 `interacts_with` rows due to its configured cap. All 100,000 retained rows
+resolve to the canonical chunk corpus.
+
+The separate Disha `triples_dd.csv` contains 160,235 DDInter rows whose chunk IDs
+also resolve to the canonical corpus. It uses severity-coded relations
+(`interacts_with_major`, `interacts_with_moderate`, `interacts_with_minor`, and
+`interacts_with_unknown`), which are not in Ganavi's current KG relation allowlist;
+it was therefore not merged into this OpenFDA graph.
+
+Rebuild commands (using Disha's local source path):
+
+```powershell
+python -m src.kg.build_kg --source "D:\disk C\truthful_rag_kg_triples\openfda_triples_p1_9.jsonl"
+python -m src.kg.kg_filter
+```
 
 ## Processing
 
@@ -30,9 +49,11 @@ included if its chunk ID resolves to a processed passage.
 ## Measurements
 
 - Triple counts: record the command output in `docs/weekly_log.md`.
-- KG precision: 32% overall (16/50) on the seeded 50-row source-passage audit.
-- Recall@5: not yet measurable in this branch because Disha's retriever and the
-  final merged 80-question file are not present; this is not an inferred number.
+- KG precision: not yet measured for the canonical rebuild. The previous 32% result
+  (16/50) audited the older Ganavi fallback artifact and must not be attributed to
+  this rebuilt graph.
+- Recall@5: not yet measurable because the final merged 80-question file is not
+  present. Disha's retriever is present; this is not an inferred number.
 - KG coverage: not yet measurable in this branch because the final merged
   80-question file is not present; this is not an inferred number.
 
@@ -42,12 +63,10 @@ included if its chunk ID resolves to a processed passage.
   parity check passes.
 - The canonical question file currently contains only the two placeholder rows
   in `data/eval/questions.jsonl`.
-- Sudarshan has not pushed `q_sudarshan.jsonl` or created the merged 80-question
-  file; therefore Recall@5, tuning Recall@5, and held-out Recall@5 are blocked.
-- The restored Ganavi KG export uses `GANAVI_FINAL_*` source IDs, while the
-  canonical index bundle uses `dd_*` and `None_*` IDs. A valid cross-corpus KG
-  lookup cannot be claimed until the KG is rebuilt against the canonical chunk
-  file or the matching Ganavi source chunks are supplied.
+- Sudarshan's `q_sudarshan.jsonl` and the merged 80-question file are still
+  required before Recall@5, tuning Recall@5, and held-out Recall@5 can be measured.
+- The rebuilt Ganavi KG uses canonical `None_*` IDs and has no dangling chunk
+  references against the canonical chunk file.
 
 ## Aliases
 

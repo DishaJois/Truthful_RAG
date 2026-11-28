@@ -2,6 +2,9 @@
 
 - **Artifact**: `data/kg/triples.csv`
 - **Labeling sample**: `data/kg/sample_to_label.csv`
+- **Status**: Historical audit of the earlier Ganavi fallback build; this artifact
+  was subsequently rebuilt from Disha's canonical OpenFDA triples, so these labels
+  do not measure the current graph.
 - **Producer**: Ganavi
 - **Reviewer**: Disha
 - **Sample size**: 50 triples
@@ -19,6 +22,9 @@ The 50-row sample is labeled against its source passage:
 The low precision is attributable mainly to the broad extraction fallback treating
 class names, symptoms, generic nouns, and duplicate drug-name variants as interaction
 entities. These rows should not be presented as direct, clinically specific edges.
+
+Re-run the sampling and source-passage review against the current `data/kg/triples.csv`
+before reporting precision for the canonical rebuild.
 
 ## Commands
 

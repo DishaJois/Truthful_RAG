@@ -2,6 +2,28 @@ import csv
 import os
 
 
+def test_load_triples_detects_csv_content_in_jsonl_named_file(tmp_path):
+    from src.kg.build_kg import load_triples
+
+    source = tmp_path / "triples.jsonl"
+    source.write_text(
+        "subject,relation,object,chunk_id,source\n"
+        "Warfarin,INTERACTS_WITH,Aspirin,dd_000001,openFDA\n",
+        encoding="utf-8",
+    )
+
+    rows, loaded_path = load_triples(source)
+
+    assert loaded_path == str(source)
+    assert rows == [{
+        "subject": "warfarin",
+        "relation": "interacts_with",
+        "object": "aspirin",
+        "chunk_id": "dd_000001",
+        "source": "openFDA",
+    }]
+
+
 def test_filtered_triples_file_exists_and_resolves():
     triples = "data/kg/triples.csv"
     assert os.path.exists(triples)

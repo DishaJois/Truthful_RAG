@@ -1,3 +1,4 @@
+import argparse
 import csv
 import json
 import os
@@ -32,46 +33,44 @@ def load_chunks():
     return None
 
 
-def load_triples():
-    source = Path(SRC)
-    if source.exists():
-        rows = []
-        with source.open(encoding="utf-8-sig") as handle:
-            for line in handle:
-                if line.strip():
-                    row = json.loads(line)
-                    rows.append({
-                        "subject": str(row.get("subject", row.get("head", ""))).lower().strip(),
-                        "relation": str(row.get("relation", row.get("predicate", ""))).lower().strip(),
-                        "object": str(row.get("object", row.get("tail", ""))).lower().strip(),
-                        "chunk_id": str(row.get("chunk_id", "")).strip(),
-                        "source": str(row.get("source", "openFDA")),
-                    })
-        return rows, str(source)
+def _normalize_triple(row):
+    return {
+        "subject": str(row.get("subject") or row.get("head") or "").lower().strip(),
+        "relation": str(row.get("relation") or row.get("predicate") or "").lower().strip(),
+        "object": str(row.get("object") or row.get("tail") or "").lower().strip(),
+        "chunk_id": str(row.get("chunk_id") or "").strip(),
+        "source": str(row.get("source") or "openFDA").strip(),
+    }
 
-    for fallback in FALLBACK_SOURCES:
-        path = Path(fallback)
-        if not path.exists():
-            continue
-        with path.open(encoding="utf-8-sig", newline="") as handle:
-            rows = []
-            for row in csv.DictReader(handle):
-                rows.append({
-                    "subject": row["subject"].lower().strip(),
-                    "relation": row["relation"].lower().strip(),
-                    "object": row["object"].lower().strip(),
-                    "chunk_id": row["chunk_id"].strip(),
-                    "source": row.get("source", "openFDA"),
-                })
-        return rows, str(path)
+
+def _load_triple_file(path):
+    with path.open(encoding="utf-8-sig", newline="") as handle:
+        first_line = next((line for line in handle if line.strip()), "")
+        handle.seek(0)
+        if first_line.lstrip().startswith("{"):
+            return [_normalize_triple(json.loads(line)) for line in handle if line.strip()]
+        return [_normalize_triple(row) for row in csv.DictReader(handle)]
+
+
+def load_triples(source_path=None):
+    candidates = (
+        [Path(source_path)]
+        if source_path
+        else [Path(SRC), *(Path(p) for p in FALLBACK_SOURCES)]
+    )
+    for path in candidates:
+        if path.exists():
+            return _load_triple_file(path), str(path)
+    if source_path:
+        raise FileNotFoundError(f"Triple source {source_path} does not exist")
     raise FileNotFoundError(
         f"Missing {SRC} and fallback sources {', '.join(FALLBACK_SOURCES)}. "
         "Run the Ganavi OpenFDA processing pipeline first."
     )
 
 
-def build_kg():
-    rows, source = load_triples()
+def build_kg(source_path=None, output=OUT):
+    rows, source = load_triples(source_path)
     chunks = load_chunks()
     heldout = load_heldout("docs/heldout_drugs.txt", "docs/heldout_drug_aliases.txt")
     heldout_trie = build_term_trie(heldout)
@@ -90,13 +89,18 @@ def build_kg():
         seen.add(key)
         cleaned.append(row)
 
-    os.makedirs(os.path.dirname(OUT), exist_ok=True)
-    with open(OUT, "w", encoding="utf-8", newline="") as handle:
+    output_path = Path(output)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    with output_path.open("w", encoding="utf-8", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=["subject", "relation", "object", "chunk_id", "source"])
         writer.writeheader()
         writer.writerows(cleaned)
-    print(f"Built {OUT}: {len(cleaned)} triples from {source}")
+    print(f"Built {output_path}: {len(cleaned)} triples from {source}")
 
 
 if __name__ == "__main__":
-    build_kg()
+    parser = argparse.ArgumentParser(description="Build Ganavi's chunk-grounded OpenFDA knowledge graph.")
+    parser.add_argument("--source", help="Triple input path (JSONL or CSV; content format is detected).")
+    parser.add_argument("--output", default=OUT, help=f"CSV output path (default: {OUT}).")
+    args = parser.parse_args()
+    build_kg(source_path=args.source, output=args.output)

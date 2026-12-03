@@ -2,14 +2,12 @@ import argparse
 import os
 
 
-def tune_hybrid(weights=(0.5, 0.6, 0.7, 0.8, 1.0), question_path="data/eval/questions.jsonl"):
+def tune_hybrid(weights=(0.0, 0.2, 0.4, 0.6, 0.8, 1.0), question_path="data/eval/questions.jsonl"):
     if not os.path.exists(question_path):
         raise FileNotFoundError("Question set is missing")
-    from src.kg.eval_retrieval import eval_retrieval
-    print("Evaluate each weight only on tuning questions:")
-    for weight in weights:
-        print(f"w_dense={weight}")
-        eval_retrieval(question_path=question_path, split="tune", w_dense=weight)
+    from src.evaluation.tune_weights import tune_w_dense
+    for result in tune_w_dense(question_path, weights=weights):
+        print(result)
 
 
 if __name__ == "__main__":

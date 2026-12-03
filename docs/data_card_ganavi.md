@@ -52,19 +52,34 @@ included if its chunk ID resolves to a processed passage.
 - KG precision: not yet measured for the canonical rebuild. The previous 32% result
   (16/50) audited the older Ganavi fallback artifact and must not be attributed to
   this rebuilt graph.
-- Recall@5: not yet measurable because the final merged 80-question file is not
-  present. Disha's retriever is present; this is not an inferred number.
-- KG coverage: not yet measurable in this branch because the final merged
-  80-question file is not present; this is not an inferred number.
+- Recall@5 with the FAISS/BM25 hybrid at the default `w_dense=0.6`: 1.00 on
+  54 scorable tune questions and 1.00 on 18 scorable held-out questions.
+  Unanswerable rows have no gold chunks and are excluded.
+- KG coverage: 25/26 (96.2%) tune and 12/14 (85.7%) held-out rows where the entity
+  detector finds at least two drugs. These denominators include unanswerable
+  questions and measure whether `kg_lookup` returns any edge, not whether the
+  gold interaction is present; interpret as diagnostic coverage only.
+- The retriever now blends FAISS dense similarity and BM25 scores. A tune-only
+  sweep returned Recall@5 = 1.00 at every tested dense weight
+  (0.0, 0.2, 0.4, 0.6, 0.8, 1.0; 54 questions each). The configured default remains
+  `w_dense=0.6`; held-out Recall@5 at that setting is 1.00 (18 scorable questions).
 
 ## Current merge status
 
 - Disha's 286,233-chunk corpus and FAISS index are present and their index/ID
   parity check passes.
-- The canonical question file currently contains only the two placeholder rows
-  in `data/eval/questions.jsonl`.
-- Sudarshan's `q_sudarshan.jsonl` and the merged 80-question file are still
-  required before Recall@5, tuning Recall@5, and held-out Recall@5 can be measured.
+- Sudarshan's validated 80-row file is merged in `data/eval/questions.jsonl`:
+  60 tune and 20 held-out, with 72 answerable/tricky rows and 8 unanswerable
+  rows. All 72 evidence IDs were mapped from the supplied DDInter pair/severity
+  references to canonical `dd_*` chunk IDs and checked against their passages.
+  The tune and held-out splits have 54 and 18 distinct answerable/tricky pairs,
+  respectively, with no pair overlap.
+- Retrieval and pair-lookup diagnostics are recorded above. Recall@5 measures
+  passage retrieval, not answer quality; KG coverage does not test whether an
+  edge supports the expected severity.
+- Gold answers now state only the source-recorded drug pair and severity; they
+  no longer add management instructions that are absent from the synthetic
+  DDInter evidence passage.
 - The rebuilt Ganavi KG uses canonical `None_*` IDs and has no dangling chunk
   references against the canonical chunk file.
 

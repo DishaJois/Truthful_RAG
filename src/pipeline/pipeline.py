@@ -22,11 +22,11 @@ def merge_kg(evidence, edges, max_total=5):
             out.append({'chunk_id': e['chunk_id'], 'text': 'KG fact: ' + fact + '. ' + c['text'], 'score': 1.0, 'source': 'KG'})
     return out
 
-def run_pipeline(question, config):
+def run_pipeline(question, config, w_dense=0.6):
     t0 = time.perf_counter()
     config = config.upper()
     entities = detect_entities(question)
-    evidence = retrieve(question, k=5)
+    evidence = retrieve(question, k=5, w_dense=w_dense)
     kg_edges = []
     if config in ('B', 'D', 'E'):
         kg_edges = kg_lookup(entities, max_edges=5)
@@ -50,4 +50,4 @@ def run_pipeline(question, config):
                     abstained, final = True, ABSTAIN_MSG
     return {'question': question, 'config': config, 'answer': final, 'abstained': abstained,
             'evidence': evidence, 'claims': claims, 'repairs': repairs,
-            'latency_s': round(time.perf_counter() - t0, 2)}
+            'w_dense': w_dense, 'latency_s': round(time.perf_counter() - t0, 2)}

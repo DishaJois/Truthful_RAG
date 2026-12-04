@@ -78,15 +78,17 @@ def test_pass2_excludes_aliases_and_heldout_primary_labels(tmp_path):
 
 def test_kg_contains_no_heldout_entities_or_evidence():
     from src.data.openfda_process import build_term_trie, load_heldout, match_trie
+    from src.kg.graph import G
 
     terms = load_heldout("docs/heldout_drugs.txt", "docs/heldout_drug_aliases.txt")
     trie = build_term_trie(terms)
-    with open("data/kg/triples.csv", encoding="utf-8-sig", newline="") as handle:
-        rows = list(csv.DictReader(handle))
-    assert rows
-    assert not any(match_trie(row["subject"], trie) or match_trie(row["object"], trie) for row in rows)
-
     from src.kg.build_kg import load_chunks
     chunk_text = {key: value for key, value in load_chunks().items()}
-    checked_ids = {row["chunk_id"] for row in rows}
+    graph_edges = list(G.edges(data=True))
+    assert graph_edges
+    assert not any(
+        match_trie(subject, trie) or match_trie(object_name, trie)
+        for subject, object_name, _ in graph_edges
+    )
+    checked_ids = {data["chunk_id"] for _, _, data in graph_edges}
     assert all(not match_trie(chunk_text[chunk_id], trie) for chunk_id in checked_ids)

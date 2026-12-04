@@ -4,8 +4,6 @@ import json
 import os
 from pathlib import Path
 
-from src.data.openfda_process import build_term_trie, load_heldout, match_trie
-
 SRC = "data/processed/openfda_triples_p1_9.jsonl"
 OUT = "data/kg/triples.csv"
 FALLBACK_SOURCES = (
@@ -43,6 +41,15 @@ def _normalize_triple(row):
     }
 
 
+def _severity_for_relation(relation):
+    prefix = "interacts_with_"
+    if relation.startswith(prefix):
+        severity = relation[len(prefix):]
+        if severity in {"major", "moderate", "minor", "unknown"}:
+            return severity
+    return "unspecified"
+
+
 def _load_triple_file(path):
     with path.open(encoding="utf-8-sig", newline="") as handle:
         first_line = next((line for line in handle if line.strip()), "")
@@ -69,38 +76,61 @@ def load_triples(source_path=None):
     )
 
 
-def build_kg(source_path=None, output=OUT):
+def build_kg(source_path=None, output=OUT, additional_sources=()):
     rows, source = load_triples(source_path)
+    sources = [source]
+    for additional_source in additional_sources:
+        path = Path(additional_source)
+        if not path.exists():
+            raise FileNotFoundError(f"Triple source {path} does not exist")
+        rows.extend(_load_triple_file(path))
+        sources.append(str(path))
+
     chunks = load_chunks()
-    heldout = load_heldout("docs/heldout_drugs.txt", "docs/heldout_drug_aliases.txt")
-    heldout_trie = build_term_trie(heldout)
     seen = set()
     cleaned = []
     for row in rows:
-        key = (row["subject"], row["relation"], row["object"], row["chunk_id"])
-        if not all(key[:3]) or key in seen:
+        key = (
+            row["subject"],
+            row["object"],
+            row["source"].casefold(),
+            row["chunk_id"],
+        )
+        if not row["subject"] or not row["relation"] or not row["object"] or key in seen:
             continue
         if chunks is not None and row["chunk_id"] not in chunks:
             continue
-        if match_trie(row["subject"], heldout_trie) or match_trie(row["object"], heldout_trie):
-            continue
-        if chunks is not None and match_trie(chunks[row["chunk_id"]], heldout_trie):
-            continue
         seen.add(key)
-        cleaned.append(row)
+        cleaned.append({
+            **row,
+            "severity": _severity_for_relation(row["relation"]),
+        })
 
     output_path = Path(output)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     with output_path.open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=["subject", "relation", "object", "chunk_id", "source"])
+        writer = csv.DictWriter(
+            handle,
+            fieldnames=["subject", "relation", "object", "chunk_id", "source", "severity"],
+        )
         writer.writeheader()
         writer.writerows(cleaned)
-    print(f"Built {output_path}: {len(cleaned)} triples from {source}")
+    print(f"Built {output_path}: {len(cleaned)} triples from {', '.join(sources)}")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Build Ganavi's chunk-grounded OpenFDA knowledge graph.")
     parser.add_argument("--source", help="Triple input path (JSONL or CSV; content format is detected).")
+    parser.add_argument(
+        "--additional-source",
+        action="append",
+        default=[],
+        help="Additional triple input to merge (repeat for multiple sources).",
+    )
     parser.add_argument("--output", default=OUT, help=f"CSV output path (default: {OUT}).")
     args = parser.parse_args()
-    build_kg(source_path=args.source, output=args.output)
+    build_kg(
+        source_path=args.source,
+        output=args.output,
+        additional_sources=args.additional_source,
+    )

@@ -3,8 +3,8 @@
 ## Scope
 
 The knowledge graph is built from drug-interaction triples for the TruthfulRAG prototype.
-The canonical chunk and triple files are stored in `data/processed/`; the filtered graph
-input is `data/kg/triples.csv`.
+Canonical chunks and source dictionaries are stored in `data/processed/`; the unified
+filtered graph export is `data/kg/triples.csv`.
 
 ## Current build artifact
 
@@ -15,45 +15,52 @@ It contains 461,655 rows across 119,141 chunk IDs. Each of those IDs resolves to
 `data/processed/chunks.jsonl`; no ID remapping was needed. Disha's second copy is
 byte-identical.
 
-The current Ganavi KG was rebuilt from this OpenFDA source. The build produced
-337,313 deduplicated triples after chunk and held-out filtering; `kg_filter` retained
-100,000 `interacts_with` rows due to its configured cap. All 100,000 retained rows
-resolve to the canonical chunk corpus.
+The unified build also includes Disha's `triples_dd.csv`, containing 160,235
+DDInter rows. All 160,235 provenance keys are present in the rebuilt export, and
+all their chunk IDs resolve to the canonical corpus. The final
+`data/kg/triples.csv` contains 278,993 rows: 118,758 filtered OpenFDA rows and all
+160,235 DDInter rows.
 
-The separate Disha `triples_dd.csv` contains 160,235 DDInter rows whose chunk IDs
-also resolve to the canonical corpus. It uses severity-coded relations
-(`interacts_with_major`, `interacts_with_moderate`, `interacts_with_minor`, and
-`interacts_with_unknown`), which are not in Ganavi's current KG relation allowlist;
-it was therefore not merged into this OpenFDA graph.
+DDInter retains its typed predicates (`interacts_with_major`,
+`interacts_with_moderate`, `interacts_with_minor`, and `interacts_with_unknown`)
+and has a corresponding `severity` value. OpenFDA's generic `interacts_with`
+edges use `severity=unspecified`. The explicit severity distribution is 26,914
+major, 96,675 moderate, 6,833 minor, 29,813 unknown, and 118,758 unspecified.
 
 Rebuild commands (using Disha's local source path):
 
 ```powershell
-python -m src.kg.build_kg --source "D:\disk C\truthful_rag_kg_triples\openfda_triples_p1_9.jsonl"
+python -m src.kg.build_kg --source "D:\disk C\truthful_rag_kg_triples\openfda_triples_p1_9.jsonl" --additional-source "D:\disk C\truthful_rag_kg_triples\triples_dd.csv"
 python -m src.kg.kg_filter
 ```
 
 ## Processing
 
-1. Load triples and normalize entity and relation text.
-2. Deduplicate `(subject, relation, object, chunk_id)` rows.
-3. Remove rows whose chunk ID is absent from the available chunk corpus.
-4. Apply the relation allowlist and remove low-quality dictionary terms.
-5. Retain at most 100,000 rows for GitHub and memory constraints.
+1. Normalize both source files and discard rows with unresolved chunk IDs.
+2. Deduplicate on `(subject, object, source, chunk_id)`, retaining separate
+   OpenFDA and DDInter provenance.
+3. Keep all DDInter rows and severity-coded relations.
+4. Filter OpenFDA interaction edges to `drug_interactions` chunks and require both
+   endpoints in `data/processed/drugs_ganavi.json`; there is no 100,000-row cap.
+5. Add `severity` to every row. At graph load time, exclude held-out entities and
+   any evidence chunk containing a held-out name or alias.
 
-The committed KG export contains 100,000 rows due to the configured cap after stricter
-quality filtering. It was
-generated after excluding held-out entities and passages; a source triple can only be
-included if its chunk ID resolves to a processed passage.
+The unified CSV intentionally retains the full DDInter source, including rows
+linked to held-out evaluation entities. The runtime graph applies the held-out
+exclusion before exposing edges to retrieval/evaluation; 56,124 rows in the export
+are excluded by that graph-time safeguard (47,914 OpenFDA and 8,210 DDInter).
+All 278,993 export rows resolve to canonical chunks.
 
 ## Measurements
 
 - Triple counts: record the command output in `docs/weekly_log.md`.
-- KG precision: not yet measured for the current 100,000-row export. Disha's
-  supplied 50-row audit reports 24/50 supported overall (15/15 DDInter and
-  9/35 OpenFDA), but only 9 sampled triple keys occur in the current export
-  (2 supported, 7 unsupported). This overlap is not a random sample and cannot
-  be used as the current export's precision estimate. See
+- KG precision audit: Disha's v2 result (14/50 supported, 28%) measured the
+  previous 100,000-row OpenFDA-only export, not this unified rebuild. Of those
+  audited rows, 20 remain after the new OpenFDA filters (12 previously supported
+  and 8 unsupported); this is a development check, not an independent estimate.
+  The new export's `random.seed(42)` sample contains 23 DDInter and 27 OpenFDA
+  rows, but it has not yet been labeled. The ≥80% target remains unverified;
+  request a fresh audit from Disha. See
   `docs/reviews/ganavi_triple_audit_review.md`.
 - Recall@5 with the FAISS/BM25 hybrid at the default `w_dense=0.6`: 1.00 on
   54 scorable tune questions and 62 scorable held-out questions. Unanswerable
@@ -86,7 +93,7 @@ included if its chunk ID resolves to a processed passage.
 - Gold answers now state only the source-recorded drug pair and severity; they
   no longer add management instructions that are absent from the synthetic
   DDInter evidence passage.
-- The rebuilt Ganavi KG uses canonical `None_*` IDs and has no dangling chunk
+- The unified KG uses canonical `None_*` and `dd_*` IDs and has no dangling chunk
   references against the canonical chunk file.
 
 ## Aliases

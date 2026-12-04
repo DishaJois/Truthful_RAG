@@ -73,6 +73,11 @@ its current order, the 50-row sample contains 23 DDInter and 27 OpenFDA rows.
 If all 23 DDInter rows are supported, at least 17 of the 27 OpenFDA rows must
 also be supported to reach 80% overall.
 
+The audit-ready file `data/kg/sample_to_label_unified.csv` contains the exact
+seeded sample, explicit severity, full source passage, and blank `supported` and
+`rationale` columns for Disha's review. It does not overwrite the historical
+`data/kg/sample_to_label.csv`.
+
 The unified CSV intentionally retains held-out-linked rows to preserve all
 DDInter provenance. The retrieval graph excludes rows whose endpoints or
 evidence chunks match the held-out list, preventing their use during evaluation.

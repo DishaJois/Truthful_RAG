@@ -58,9 +58,11 @@ All 278,993 export rows resolve to canonical chunks.
   previous 100,000-row OpenFDA-only export, not this unified rebuild. Of those
   audited rows, 20 remain after the new OpenFDA filters (12 previously supported
   and 8 unsupported); this is a development check, not an independent estimate.
-  The new export's `random.seed(42)` sample contains 23 DDInter and 27 OpenFDA
-  rows, but it has not yet been labeled. The ≥80% target remains unverified;
-  request a fresh audit from Disha. See
+  A fresh source-grounded sample is ready at
+  `data/kg/sample_to_label_unified.csv`: 50 rows sampled with `random.seed(42)`,
+  including 23 DDInter and 27 OpenFDA rows, severity, and source passages. It
+  has not yet been labeled. The ≥80% target remains unverified; request a fresh
+  audit from Disha. See
   `docs/reviews/ganavi_triple_audit_review.md`.
 - Recall@5 with the FAISS/BM25 hybrid at the default `w_dense=0.6`: 1.00 on
   54 scorable tune questions and 62 scorable held-out questions. Unanswerable

@@ -138,6 +138,37 @@ def test_graph_lookup_preserves_provenance_severity_and_excludes_heldout_evidenc
     }
 
 
+def test_show_sample_is_seeded_and_includes_source_evidence(tmp_path, monkeypatch):
+    from src.kg import show_sample
+
+    source = tmp_path / "triples.csv"
+    source.write_text(
+        "subject,relation,object,chunk_id,source,severity\n"
+        "warfarin,interacts_with,aspirin,c1,openFDA,unspecified\n"
+        "warfarin,interacts_with_major,aspirin,c2,DDInter,major\n"
+        "warfarin,interacts_with_minor,aspirin,c3,DDInter,minor\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(
+        show_sample,
+        "load_chunks",
+        lambda: {"c1": "OpenFDA supporting passage", "c2": "DDInter major passage", "c3": "DDInter minor passage"},
+    )
+    output = tmp_path / "sample.csv"
+
+    show_sample.show_sample(str(source), count=2, seed=42, output=str(output))
+    with output.open(encoding="utf-8", newline="") as handle:
+        rows = list(csv.DictReader(handle))
+    assert len(rows) == 2
+    assert all(row["evidence"] and row["supported"] == "" for row in rows)
+
+    first_sample = [(row["subject"], row["chunk_id"]) for row in rows]
+    show_sample.show_sample(str(source), count=2, seed=42, output=str(output))
+    with output.open(encoding="utf-8", newline="") as handle:
+        rows = list(csv.DictReader(handle))
+    assert [(row["subject"], row["chunk_id"]) for row in rows] == first_sample
+
+
 def test_filtered_triples_file_exists_and_resolves():
     triples = "data/kg/triples.csv"
     assert os.path.exists(triples)

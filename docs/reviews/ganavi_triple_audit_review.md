@@ -2,9 +2,11 @@
 
 - **Artifact**: `data/kg/triples.csv`
 - **Labeling sample**: `data/kg/sample_to_label.csv`
-- **Status**: Historical audit of the earlier Ganavi fallback build; this artifact
-  was subsequently rebuilt from Disha's canonical OpenFDA triples, so these labels
-  do not measure the current graph.
+- **Status**: The original audit below is historical. Disha later supplied a new
+  50-row audit at `D:\disk C\kg_50_triple_audit.csv`; its reported aggregate is
+  useful for diagnosing extraction quality, but it does not estimate precision
+  of the current exported KG because only 9 of its 50 triple keys appear in
+  `data/kg/triples.csv`.
 - **Producer**: Ganavi
 - **Reviewer**: Disha
 - **Sample size**: 50 triples
@@ -25,6 +27,22 @@ entities. These rows should not be presented as direct, clinically specific edge
 
 Re-run the sampling and source-passage review against the current `data/kg/triples.csv`
 before reporting precision for the canonical rebuild.
+
+## Disha's supplied 50-row audit
+
+- Disha-reported labels: 24 supported / 50 (48.0%) and 26 unsupported / 50.
+- DDInter: 15/15 supported. OpenFDA: 9/35 supported (25.7%).
+- Cross-check against the current `data/kg/triples.csv` by normalized
+  `(subject, relation, object, chunk_id)` found only 9 exact matches: 2 supported
+  and 7 unsupported. The other 41 audited rows are not in the current export.
+- Do not report 48% as precision for the current export. The 9-row overlap is
+  not a fresh random sample of the exported KG; request a new seeded sample
+  directly from the current `data/kg/triples.csv` for that measurement.
+
+The unsupported OpenFDA rationales identify recurring extraction errors:
+non-drug terms and symptoms used as entities, self/brand-name matches,
+co-occurring drugs not supported as an interaction by the passage, and
+clinical-trial comparator arms mistaken for co-administration.
 
 ## Commands
 

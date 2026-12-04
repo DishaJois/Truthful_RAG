@@ -67,16 +67,24 @@ explicit `severity` value, and deduplication uses
 The previous v2 sample is useful only as a development diagnostic: 20 of its 50
 rows remain after the new OpenFDA filter (12 supported and 8 unsupported).
 Because the filter was informed by that audit, this subset is not an independent
-precision estimate. A fresh audit of the rebuilt CSV is required to determine
-whether the ≥80% target was met. With `random.seed(42)` over the rebuilt file in
-its current order, the 50-row sample contains 23 DDInter and 27 OpenFDA rows.
-If all 23 DDInter rows are supported, at least 17 of the 27 OpenFDA rows must
-also be supported to reach 80% overall.
+precision estimate.
 
-The audit-ready file `data/kg/sample_to_label_unified.csv` contains the exact
-seeded sample, explicit severity, full source passage, and blank `supported` and
-`rationale` columns for Disha's review. It does not overwrite the historical
-`data/kg/sample_to_label.csv`.
+## Disha's seed-42 audit of the unified export
+
+- Disha labeled the 50-row sample from the rebuilt export: 34/50 supported
+  (68.0%), below the 80% target.
+- DDInter: 23/23 supported (100%). OpenFDA: 11/27 supported (40.7%).
+- The OpenFDA rationales identify unrelated passage mentions and explicit
+  negative/non-interaction evidence. In 5 of the 16 unsupported OpenFDA rows,
+  the subject itself is not present in the cited passage; other unsupported rows
+  mention both endpoints but do not support the claimed pair.
+- Do not tune against these labels and present them as independent validation.
+  Improve the OpenFDA pair-extraction logic, then sample and audit a new export.
+
+The labeled review is preserved at `data/kg/audit_seed42_unified.csv`. The
+reproducible unlabeled sample remains at `data/kg/sample_to_label_unified.csv`;
+it contains the seed-42 rows, severity, source passages, and blank judgment
+fields, and was not overwritten by the review.
 
 The unified CSV intentionally retains held-out-linked rows to preserve all
 DDInter provenance. The retrieval graph excludes rows whose endpoints or
@@ -100,7 +108,7 @@ python -m src.kg.audit_precision
 
 ## Remaining work
 
-Request Disha to label a fresh seeded sample from the rebuilt
-`data/kg/triples.csv`, then record whether it meets the ≥80% target. The finalized
-held-out names and aliases are recorded in `docs/heldout_drugs.txt` and
-`docs/heldout_drug_aliases.txt`.
+Improve the OpenFDA extraction/filtering rules using explicit pair-level
+interaction evidence and negative statements, rebuild the unified graph, and
+request a fresh seeded audit. The finalized held-out names and aliases are
+recorded in `docs/heldout_drugs.txt` and `docs/heldout_drug_aliases.txt`.

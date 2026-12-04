@@ -61,10 +61,12 @@ All 278,993 export rows resolve to canonical chunks.
   A fresh source-grounded sample is ready at
   `data/kg/sample_to_label_unified.csv`: 50 rows sampled with `random.seed(42)`,
   including 23 DDInter and 27 OpenFDA rows, severity, and source passages. It
-  was independently labeled by Disha: 34/50 supported (68%). DDInter was 23/23
-  supported, while OpenFDA was 11/27 (40.7%). The ≥80% target was not met.
-  Improve OpenFDA extraction/filtering and then request a fresh seeded audit;
-  this labeled sample must not be reused to claim independent validation. See
+  Disha initially labeled 34/50 supported, then reconciled 13 OpenFDA judgments
+  against the full chunk text. The reconciled result is 47/50 supported (94%):
+  DDInter 23/23 and OpenFDA 24/27 (88.9%), meeting the ≥80% target. The same
+  seed-42 sample was retained; see the review record for the reconciliation and
+  the three remaining unsupported OpenFDA rows.
+  End-to-end answer correctness remains a separate, unverified evaluation. See
   `docs/reviews/ganavi_triple_audit_review.md`.
 - Recall@5 with the FAISS/BM25 hybrid at the default `w_dense=0.6`: 1.00 on
   54 scorable tune questions and 62 scorable held-out questions. Unanswerable

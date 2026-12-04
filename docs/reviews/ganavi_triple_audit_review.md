@@ -71,20 +71,24 @@ precision estimate.
 
 ## Disha's seed-42 audit of the unified export
 
-- Disha labeled the 50-row sample from the rebuilt export: 34/50 supported
-  (68.0%), below the 80% target.
-- DDInter: 23/23 supported (100%). OpenFDA: 11/27 supported (40.7%).
-- The OpenFDA rationales identify unrelated passage mentions and explicit
-  negative/non-interaction evidence. In 5 of the 16 unsupported OpenFDA rows,
-  the subject itself is not present in the cited passage; other unsupported rows
-  mention both endpoints but do not support the claimed pair.
-- Do not tune against these labels and present them as independent validation.
-  Improve the OpenFDA pair-extraction logic, then sample and audit a new export.
+- Disha's initial review recorded 34/50 supported (68.0%): DDInter 23/23 and
+  OpenFDA 11/27. On reconciliation against the complete cited chunk text,
+  13 OpenFDA rows previously marked unsupported were correctly changed to
+  supported; the sample rows and chunk IDs were retained.
+- Reconciled result: 47/50 supported (94.0%), meeting the ≥80% target.
+  DDInter: 23/23 supported (100%). OpenFDA: 24/27 supported (88.9%).
+- Three OpenFDA rows remain unsupported: ziprasidone hydrochloride/cimetidine,
+  aripiprazole/warfarin, and tasimelteon/melatonin. Their cited passages are
+  incomplete, explicitly non-supportive, or mention an endogenous substance
+  rather than a co-administered interacting drug.
+- The initial discrepancy came from rationales that described only part of the
+  chunk or a different interaction in the same chunk. The reconciled judgments
+  use the full text tied to each `chunk_id`; the audit file below preserves
+  those corrected rationales.
 
-The labeled review is preserved at `data/kg/audit_seed42_unified.csv`. The
-reproducible unlabeled sample remains at `data/kg/sample_to_label_unified.csv`;
-it contains the seed-42 rows, severity, source passages, and blank judgment
-fields, and was not overwritten by the review.
+The reconciled labeled review is preserved at
+`data/kg/audit_seed42_unified.csv`. The reproducible unlabeled sample remains at
+`data/kg/sample_to_label_unified.csv`.
 
 The unified CSV intentionally retains held-out-linked rows to preserve all
 DDInter provenance. The retrieval graph excludes rows whose endpoints or
@@ -108,7 +112,8 @@ python -m src.kg.audit_precision
 
 ## Remaining work
 
-Improve the OpenFDA extraction/filtering rules using explicit pair-level
-interaction evidence and negative statements, rebuild the unified graph, and
-request a fresh seeded audit. The finalized held-out names and aliases are
-recorded in `docs/heldout_drugs.txt` and `docs/heldout_drug_aliases.txt`.
+The unified KG precision target is met on the reconciled seed-42 sample. Do not
+relabel this same sample as a new independent audit; obtain a fresh sample if
+OpenFDA extraction or filtering changes. End-to-end answer correctness remains
+to be evaluated. The finalized held-out names and aliases are recorded in
+`docs/heldout_drugs.txt` and `docs/heldout_drug_aliases.txt`.

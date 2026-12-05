@@ -26,6 +26,30 @@ NON_SUPPORTED_CLAIM_STATES = {
 }
 
 
+def error_categories(row):
+    if row.get("type") not in {"answerable", "tricky"} or row.get("answer_correct"):
+        return []
+
+    categories = []
+    if row.get("abstained"):
+        categories.append("false_abstention")
+    elif row.get("pair_correct") is False:
+        categories.append("wrong_pair")
+    elif row.get("severity_correct") is False:
+        categories.append("wrong_severity")
+    if any(
+        str(claim.get("state") or "").upper() in NON_SUPPORTED_CLAIM_STATES
+        for claim in row.get("claim_states", [])
+        if claim.get("reason") not in {"no claims to verify", "question-level check"}
+    ):
+        categories.append("unsupported_or_unresolved_claim")
+    if row.get("cited_ids") and row.get("citations_valid") is not True:
+        categories.append("invalid_citation")
+    elif not row.get("cited_ids"):
+        categories.append("missing_citation")
+    return categories
+
+
 def _tokens(text):
     return re.findall(r"\b\w+\b", str(text).lower())
 
@@ -103,7 +127,7 @@ def score_result(question, result):
         gold_evidence_retrieved = bool(gold_ids & evidence_ids)
         gold_evidence_cited = bool(gold_ids & set(cited_ids))
 
-    return {
+    scored = {
         "qid": question.get("qid"),
         "type": question_type,
         "question": question["question"],
@@ -125,6 +149,8 @@ def score_result(question, result):
         "repairs": result.get("repairs", []),
         "latency_s": result.get("latency_s"),
     }
+    scored["error_categories"] = error_categories(scored)
+    return scored
 
 
 def summarize(results, config, split):
@@ -157,6 +183,20 @@ def summarize(results, config, split):
         str(repair.get("action") or "unknown")
         for repair in repairs
     )
+    error_category_counts = Counter(
+        category
+        for row in results
+        for category in row.get("error_categories", error_categories(row))
+    )
+    error_category_qids = {
+        category: sorted(
+            row.get("qid")
+            for row in results
+            if row.get("qid") is not None
+            and category in row.get("error_categories", error_categories(row))
+        )
+        for category in sorted(error_category_counts)
+    }
     claim_state_counts = Counter(
         str(claim.get("state") or "MISSING").upper()
         for claim in claims
@@ -192,6 +232,8 @@ def summarize(results, config, split):
         "answerable_accuracy": rate(
             sum(row["answer_correct"] for row in answerable), len(answerable)
         ),
+        "answerable_error_category_counts": dict(sorted(error_category_counts.items())),
+        "answerable_error_category_qids": error_category_qids,
         "drug_pair_accuracy_on_answered": rate(
             sum(row["pair_correct"] is True for row in answerable_responses),
             len(answerable_responses),

@@ -109,6 +109,7 @@ def get_chunk(chunk_id):
             "chunk_id": rec["chunk_id"],
             "text": rec["text"],
             "source": rec.get("source", "unknown"),
+            "drugs": rec.get("drugs", []),
         }
     return None
 
@@ -222,6 +223,7 @@ def retrieve(query, k=5, ddi_cap=2, w_dense=0.6):
             "text": rec["text"],
             "score": round(float(score), 4),
             "source": rec.get("source", "unknown"),
+            "drugs": rec.get("drugs", []),
         })
         if len(results) >= k:
             break

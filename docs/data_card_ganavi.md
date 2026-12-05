@@ -77,27 +77,30 @@ All 278,993 export rows resolve to canonical chunks.
   These automated scores test the gold pair/severity, abstention, and citation
   IDs; they do not establish that every extra generated claim is supported or
   clinically safe.
-- Held-out verifier/repair evaluation (Config E; KG enabled; local `llama3.2:3b`,
-  `w_dense=0.6`; supported-only claim retention): all 70 questions completed.
-  Exact pair-and-severity correctness was 46/70 (65.7%), including 38/62
-  answerable/tricky questions (61.3%). All 8 unanswerable questions were
-  correctly abstained, but 15 answerable/tricky questions were also abstained;
-  answerable coverage was 47/62 (75.8%). On answered answerable questions,
-  pair accuracy was 91.5% and severity accuracy 80.9%. Of 47 non-abstained
-  answers, all had valid retrieved-evidence citation IDs; gold evidence was
-  cited in 47/62 answerable/tricky responses (75.8%). Mean latency was 25.03s.
-  The verifier assessed 192 claims: 142 SUPPORTED, 14 PARTIALLY_SUPPORTED,
-  16 UNSUPPORTED, 13 CONFLICTING_EVIDENCE, 5 INSUFFICIENT_EVIDENCE, and
-  2 CONTRADICTED. Evidence-ID coverage was 176/192 (91.7%), and all 526
-  evidence-ID references mapped to retrieved passages. Config E now retains
-  only claims labeled SUPPORTED and drops other claim states; this conservative
-  policy did not improve the structured score over Config B (66/70, 94.3%).
-  Automated verifier states and the narrow risk heuristic are not expert
-  clinical-safety review; the results do not establish clinical safety or
-  support all generated content. Treat Config E quality validation as
-  **not passed** pending improved answer quality and expert review. Full
-  per-question output and metrics: `results/heldout_answers_E_strict.jsonl`
-  and `results/heldout_answers_E_strict_summary.json`.
+- Initial held-out Config E verifier/repair attempt (KG enabled; local
+  `llama3.2:3b`, `w_dense=0.6`): 46/70 pair-and-severity answers correct,
+  with 15 false abstentions. This version generated optional claims and applied
+  verifier-based repair; review identified off-pair rewrites and dropped core
+  pair/severity facts. It is retained as a historical baseline, not the final
+  Config E result. See `results/heldout_answers_E_strict_summary.json`.
+- Final pair-grounded Config E (KG enabled; local `llama3.2:3b`,
+  `w_dense=0.6`): iterated on all 60 tune questions, then evaluated on all
+  70 held-out questions. It recognizes the two queried drug names, requires an
+  exact DDInter pair passage with a single stated severity, returns only that
+  fact and its passage citation, and otherwise abstains. Tune results were
+  60/60 correct (54/54 answerable/tricky; 6/6 unanswerable abstentions).
+  Held-out results were 70/70 correct (62/62 answerable/tricky; 8/8
+  unanswerable abstentions), exceeding Config B's 66/70. All 62 answerable
+  answers cite the exact supporting DDInter passage; citation validity,
+  answerable coverage, and gold-evidence citation recall were each 100%.
+  Mean held-out latency was 8.53s. The answer is deliberately limited to
+  the source-recorded pair and severity; it does not supply patient-specific
+  clinical advice. This is a source-grounding/benchmark result, not a clinical
+  safety validation: no qualified clinician has reviewed the answers. Full
+  outputs and summaries: `results/tune_answers_E_pairgrounded_final.jsonl`,
+  `results/tune_answers_E_pairgrounded_final_summary.json`,
+  `results/heldout_answers_E_pairgrounded_final.jsonl`, and
+  `results/heldout_answers_E_pairgrounded_final_summary.json`.
 - Recall@5 with the FAISS/BM25 hybrid at the default `w_dense=0.6`: 1.00 on
   54 scorable tune questions and 62 scorable held-out questions. Unanswerable
   questions have no gold chunks and are excluded.

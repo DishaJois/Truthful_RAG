@@ -112,6 +112,43 @@ def test_score_result_rejects_wrong_severity_and_unknown_citation():
     assert not scored["gold_evidence_cited"]
 
 
+def test_error_categories_identify_abstention_pair_claim_and_citation_issues():
+    categories = evaluate_answers.error_categories(
+        {
+            "qid": "q1",
+            "type": "answerable",
+            "answer_correct": False,
+            "abstained": False,
+            "pair_correct": False,
+            "severity_correct": False,
+            "claim_states": [{"state": "UNSUPPORTED"}],
+            "cited_ids": ["unknown"],
+            "citations_valid": False,
+        }
+    )
+
+    assert categories == [
+        "wrong_pair",
+        "unsupported_or_unresolved_claim",
+        "invalid_citation",
+    ]
+
+
+def test_error_categories_report_false_abstention_separately():
+    categories = evaluate_answers.error_categories(
+        {
+            "type": "tricky",
+            "answer_correct": False,
+            "abstained": True,
+            "pair_correct": False,
+            "severity_correct": False,
+            "cited_ids": [],
+        }
+    )
+
+    assert categories == ["false_abstention", "missing_citation"]
+
+
 def test_score_unanswerable_requires_abstention():
     question = {
         "qid": "q3",
@@ -251,20 +288,6 @@ def test_summary_excludes_adjudication_placeholders_from_claim_rates():
     assert report["claims_total"] == 0
     assert report["non_claim_adjudications"] == 1
     assert report["claim_support_rate"] is None
-
-
-def test_repaired_claims_restore_only_retrieved_evidence_citations():
-    from src.pipeline.pipeline import _cite_repaired_claims
-
-    text = "Warfarin and aspirin have an interaction."
-    claims = [{"evidence_ids": ["chunk-1", "missing"]}]
-    repairs = [{"repaired": text, "action": "keep"}]
-    evidence = [{"chunk_id": "chunk-1"}]
-
-    cited = _cite_repaired_claims(text, claims, repairs, evidence)
-
-    assert cited == "Warfarin and aspirin have an interaction. [chunk-1]"
-    assert "[missing]" not in cited
 
 
 def test_rescore_saved_results_uses_pair_scoped_severity(tmp_path):

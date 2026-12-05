@@ -58,16 +58,26 @@ All 278,993 export rows resolve to canonical chunks.
   previous 100,000-row OpenFDA-only export, not this unified rebuild. Of those
   audited rows, 20 remain after the new OpenFDA filters (12 previously supported
   and 8 unsupported); this is a development check, not an independent estimate.
-  A fresh source-grounded sample is ready at
-  `data/kg/sample_to_label_unified.csv`: 50 rows sampled with `random.seed(42)`,
-  including 23 DDInter and 27 OpenFDA rows, severity, and source passages. It
-  Disha initially labeled 34/50 supported, then reconciled 13 OpenFDA judgments
-  against the full chunk text. The reconciled result is 47/50 supported (94%):
-  DDInter 23/23 and OpenFDA 24/27 (88.9%), meeting the ≥80% target. The same
-  seed-42 sample was retained; see the review record for the reconciliation and
-  the three remaining unsupported OpenFDA rows.
-  End-to-end answer correctness remains a separate, unverified evaluation. See
-  `docs/reviews/ganavi_triple_audit_review.md`.
+  The 50-row sample at `data/kg/sample_to_label_unified.csv` was drawn with
+  `random.seed(42)` and contains 23 DDInter and 27 OpenFDA rows with severity
+  and source passages. After reconciling 13 OpenFDA judgments against the full
+  chunk text, Disha's final result is 47/50 supported (94%): DDInter 23/23 and
+  OpenFDA 24/27 (88.9%), meeting the ≥80% target. See
+  `docs/reviews/ganavi_triple_audit_review.md` for the reconciliation details.
+- Held-out end-to-end answer baseline (Config B; KG enabled; local `llama3.2:3b`,
+  `w_dense=0.6`): evaluated all 70 held-out questions (62 answerable/tricky,
+  8 unanswerable). Exact gold pair-and-severity correctness was 66/70 (94.3%);
+  on answerable/tricky questions it was 58/62 (93.5%) at 58/62 coverage.
+  Among non-abstained answerable responses, pair and severity accuracy were both
+  100%. All 8 unanswerable questions were correctly abstained; abstention
+  precision was 8/12 (66.7%), with four false abstentions on answerable/tricky
+  questions. Citation IDs were valid references to retrieved evidence in 58/60
+  cited answers (96.7%); the gold passage was cited in 57/62 answerable/tricky
+  answers (91.9%). Gold evidence retrieval was 62/62. Mean latency was 58.78s.
+  These automated scores test the gold pair/severity, abstention, and citation
+  IDs; they do not establish that every extra generated claim is supported or
+  clinically safe. The full verifier/repair Config E has not been evaluated on
+  all 70 questions. See `src/evaluation/evaluate_answers.py`.
 - Recall@5 with the FAISS/BM25 hybrid at the default `w_dense=0.6`: 1.00 on
   54 scorable tune questions and 62 scorable held-out questions. Unanswerable
   questions have no gold chunks and are excluded.

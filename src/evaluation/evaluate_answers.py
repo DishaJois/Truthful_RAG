@@ -2,6 +2,7 @@ import argparse
 import json
 import re
 import statistics
+from collections import Counter
 from pathlib import Path
 
 from src.evaluation.metrics import is_abstained
@@ -14,6 +15,15 @@ GOLD_RE = re.compile(
     re.IGNORECASE,
 )
 CITATION_RE = re.compile(r"\[([^\[\]]+)\]")
+SUPPORTED_CLAIM_STATES = {"SUPPORTED", "PARTIALLY_SUPPORTED"}
+NON_SUPPORTED_CLAIM_STATES = {
+    "CONTRADICTED",
+    "CONFLICTING_EVIDENCE",
+    "INSUFFICIENT_EVIDENCE",
+    "UNSUPPORTED",
+    "UNSAFE_TO_ANSWER",
+    "AMBIGUOUS_QUERY",
+}
 
 
 def _tokens(text):
@@ -99,6 +109,7 @@ def score_result(question, result):
         "question": question["question"],
         "gold_answer": question.get("gold_answer", ""),
         "expected_fact": fact,
+        "generated_answer": str(result.get("generated_answer") or ""),
         "answer": answer,
         "answer_correct": answer_correct,
         "pair_correct": pair_correct,
@@ -111,6 +122,7 @@ def score_result(question, result):
         "citations_valid": valid_citations if cited_ids else None,
         "gold_evidence_cited": gold_evidence_cited,
         "claim_states": result.get("claims", []),
+        "repairs": result.get("repairs", []),
         "latency_s": result.get("latency_s"),
     }
 
@@ -126,6 +138,43 @@ def summarize(results, config, split):
         for row in results
         if row.get("latency_s") is not None
     ]
+    all_claim_assessments = [
+        claim
+        for row in results
+        for claim in row.get("claim_states", [])
+    ]
+    claims = [
+        claim
+        for claim in all_claim_assessments
+        if claim.get("reason") not in {"no claims to verify", "question-level check"}
+    ]
+    repairs = [
+        repair
+        for row in results
+        for repair in row.get("repairs", [])
+    ]
+    repair_action_counts = Counter(
+        str(repair.get("action") or "unknown")
+        for repair in repairs
+    )
+    claim_state_counts = Counter(
+        str(claim.get("state") or "MISSING").upper()
+        for claim in claims
+    )
+    claims_with_evidence = [
+        claim for claim in claims if claim.get("evidence_ids")
+    ]
+    claim_evidence_references = [
+        (row, claim, evidence_id)
+        for row in results
+        for claim in row.get("claim_states", [])
+        if claim.get("reason") not in {"no claims to verify", "question-level check"}
+        for evidence_id in claim.get("evidence_ids", [])
+    ]
+    valid_claim_evidence = sum(
+        evidence_id in set(row.get("evidence_ids", []))
+        for row, _, evidence_id in claim_evidence_references
+    )
 
     def rate(numerator, denominator):
         return round(numerator / denominator, 4) if denominator else None
@@ -190,6 +239,46 @@ def summarize(results, config, split):
             sum(row["gold_evidence_cited"] is True for row in answerable),
             len(answerable),
         ),
+        "claims_total": len(claims),
+        "non_claim_adjudications": len(all_claim_assessments) - len(claims),
+        "claim_state_counts": dict(sorted(claim_state_counts.items())),
+        "claim_support_rate": rate(
+            sum(
+                str(claim.get("state") or "").upper() in SUPPORTED_CLAIM_STATES
+                for claim in claims
+            ),
+            len(claims),
+        ),
+        "non_supported_claim_rate": rate(
+            sum(
+                str(claim.get("state") or "").upper() in NON_SUPPORTED_CLAIM_STATES
+                for claim in claims
+            ),
+            len(claims),
+        ),
+        "claims_with_evidence_ids": len(claims_with_evidence),
+        "claim_evidence_coverage": rate(
+            len(claims_with_evidence),
+            len(claims),
+        ),
+        "claim_evidence_references": len(claim_evidence_references),
+        "valid_claim_evidence_references": valid_claim_evidence,
+        "claim_evidence_reference_validity": rate(
+            valid_claim_evidence,
+            len(claim_evidence_references),
+        ),
+        "high_risk_claims": sum(
+            str(claim.get("risk_level") or "").lower() == "high"
+            for claim in claims
+        ),
+        "high_risk_unsafe_or_contradicted": sum(
+            str(claim.get("risk_level") or "").lower() == "high"
+            and str(claim.get("state") or "").upper()
+            in {"UNSAFE_TO_ANSWER", "CONTRADICTED"}
+            for claim in claims
+        ),
+        "repairs_total": len(repairs),
+        "repair_action_counts": dict(sorted(repair_action_counts.items())),
         "mean_latency_s": round(statistics.mean(latencies), 2) if latencies else None,
     }
 
@@ -215,9 +304,11 @@ def rescore_saved_results(
             question,
             {
                 "answer": row.get("answer", ""),
+                "generated_answer": row.get("generated_answer", ""),
                 "abstained": row.get("abstained", False),
                 "evidence": [{"chunk_id": chunk_id} for chunk_id in row.get("evidence_ids", [])],
                 "claims": row.get("claim_states", []),
+                "repairs": row.get("repairs", []),
                 "latency_s": row.get("latency_s"),
             },
         )

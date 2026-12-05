@@ -176,6 +176,97 @@ def test_summary_pair_metrics_exclude_abstained_answerable_questions():
     assert report["answerable_accuracy"] == 0.5
 
 
+def test_summary_reports_claim_support_and_evidence_linkage():
+    report = evaluate_answers.summarize(
+        [
+            {
+                "type": "answerable",
+                "answer_correct": True,
+                "pair_correct": True,
+                "severity_correct": True,
+                "abstained": False,
+                "abstention_correct": True,
+                "cited_ids": ["chunk-1"],
+                "citations_valid": True,
+                "evidence_ids": ["chunk-1", "chunk-2"],
+                "gold_evidence_retrieved": True,
+                "gold_evidence_cited": True,
+                "claim_states": [
+                    {
+                        "state": "SUPPORTED",
+                        "risk_level": "low",
+                        "evidence_ids": ["chunk-1"],
+                    },
+                    {
+                        "state": "UNSUPPORTED",
+                        "risk_level": "high",
+                        "evidence_ids": ["not-retrieved"],
+                    },
+                ],
+                "latency_s": 1,
+            },
+        ],
+        "E",
+        "heldout",
+    )
+
+    assert report["claims_total"] == 2
+    assert report["claim_state_counts"] == {"SUPPORTED": 1, "UNSUPPORTED": 1}
+    assert report["claim_support_rate"] == 0.5
+    assert report["non_supported_claim_rate"] == 0.5
+    assert report["claim_evidence_coverage"] == 1.0
+    assert report["valid_claim_evidence_references"] == 1
+    assert report["claim_evidence_reference_validity"] == 0.5
+    assert report["high_risk_claims"] == 1
+
+
+def test_summary_excludes_adjudication_placeholders_from_claim_rates():
+    report = evaluate_answers.summarize(
+        [
+            {
+                "type": "unanswerable",
+                "answer_correct": True,
+                "pair_correct": None,
+                "severity_correct": None,
+                "abstained": True,
+                "abstention_correct": True,
+                "cited_ids": [],
+                "citations_valid": None,
+                "evidence_ids": [],
+                "gold_evidence_retrieved": None,
+                "gold_evidence_cited": None,
+                "claim_states": [{
+                    "state": "UNSUPPORTED",
+                    "reason": "no claims to verify",
+                    "claim": "question placeholder",
+                }],
+                "repairs": [],
+                "latency_s": 1,
+            },
+        ],
+        "E",
+        "heldout",
+    )
+
+    assert report["claims_total"] == 0
+    assert report["non_claim_adjudications"] == 1
+    assert report["claim_support_rate"] is None
+
+
+def test_repaired_claims_restore_only_retrieved_evidence_citations():
+    from src.pipeline.pipeline import _cite_repaired_claims
+
+    text = "Warfarin and aspirin have an interaction."
+    claims = [{"evidence_ids": ["chunk-1", "missing"]}]
+    repairs = [{"repaired": text, "action": "keep"}]
+    evidence = [{"chunk_id": "chunk-1"}]
+
+    cited = _cite_repaired_claims(text, claims, repairs, evidence)
+
+    assert cited == "Warfarin and aspirin have an interaction. [chunk-1]"
+    assert "[missing]" not in cited
+
+
 def test_rescore_saved_results_uses_pair_scoped_severity(tmp_path):
     question_path = tmp_path / "questions.jsonl"
     question = {

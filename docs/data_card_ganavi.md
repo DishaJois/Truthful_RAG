@@ -76,8 +76,28 @@ All 278,993 export rows resolve to canonical chunks.
   answers (91.9%). Gold evidence retrieval was 62/62. Mean latency was 58.78s.
   These automated scores test the gold pair/severity, abstention, and citation
   IDs; they do not establish that every extra generated claim is supported or
-  clinically safe. The full verifier/repair Config E has not been evaluated on
-  all 70 questions. See `src/evaluation/evaluate_answers.py`.
+  clinically safe.
+- Held-out verifier/repair evaluation (Config E; KG enabled; local `llama3.2:3b`,
+  `w_dense=0.6`; supported-only claim retention): all 70 questions completed.
+  Exact pair-and-severity correctness was 46/70 (65.7%), including 38/62
+  answerable/tricky questions (61.3%). All 8 unanswerable questions were
+  correctly abstained, but 15 answerable/tricky questions were also abstained;
+  answerable coverage was 47/62 (75.8%). On answered answerable questions,
+  pair accuracy was 91.5% and severity accuracy 80.9%. Of 47 non-abstained
+  answers, all had valid retrieved-evidence citation IDs; gold evidence was
+  cited in 47/62 answerable/tricky responses (75.8%). Mean latency was 25.03s.
+  The verifier assessed 192 claims: 142 SUPPORTED, 14 PARTIALLY_SUPPORTED,
+  16 UNSUPPORTED, 13 CONFLICTING_EVIDENCE, 5 INSUFFICIENT_EVIDENCE, and
+  2 CONTRADICTED. Evidence-ID coverage was 176/192 (91.7%), and all 526
+  evidence-ID references mapped to retrieved passages. Config E now retains
+  only claims labeled SUPPORTED and drops other claim states; this conservative
+  policy did not improve the structured score over Config B (66/70, 94.3%).
+  Automated verifier states and the narrow risk heuristic are not expert
+  clinical-safety review; the results do not establish clinical safety or
+  support all generated content. Treat Config E quality validation as
+  **not passed** pending improved answer quality and expert review. Full
+  per-question output and metrics: `results/heldout_answers_E_strict.jsonl`
+  and `results/heldout_answers_E_strict_summary.json`.
 - Recall@5 with the FAISS/BM25 hybrid at the default `w_dense=0.6`: 1.00 on
   54 scorable tune questions and 62 scorable held-out questions. Unanswerable
   questions have no gold chunks and are excluded.

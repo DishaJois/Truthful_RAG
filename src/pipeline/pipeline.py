@@ -22,6 +22,27 @@ def merge_kg(evidence, edges, max_total=5):
             out.append({'chunk_id': e['chunk_id'], 'text': 'KG fact: ' + fact + '. ' + c['text'], 'score': 1.0, 'source': 'KG'})
     return out
 
+
+def _cite_repaired_claims(text, claims, repairs, evidence):
+    evidence_ids = {item["chunk_id"] for item in evidence}
+    cited_items = []
+    for claim, repair in zip(claims, repairs):
+        repaired = str(repair.get("repaired") or "").strip()
+        if not repaired:
+            continue
+        citations = [
+            chunk_id
+            for chunk_id in claim.get("evidence_ids", [])
+            if chunk_id in evidence_ids
+        ]
+        if citations:
+            repaired += " " + " ".join(f"[{chunk_id}]" for chunk_id in citations)
+        cited_items.append(repaired)
+    if not cited_items:
+        return text
+    return " ".join(cited_items)
+
+
 def run_pipeline(question, config, w_dense=0.6):
     t0 = time.perf_counter()
     config = config.upper()
@@ -45,9 +66,15 @@ def run_pipeline(question, config, w_dense=0.6):
             else:
                 repaired_text, repairs = repair_all(claims, evidence)
                 if repaired_text.strip():
-                    final = repaired_text
+                    final = _cite_repaired_claims(
+                        repaired_text,
+                        claims,
+                        repairs,
+                        evidence,
+                    )
                 else:
                     abstained, final = True, ABSTAIN_MSG
-    return {'question': question, 'config': config, 'answer': final, 'abstained': abstained,
+    return {'question': question, 'config': config, 'answer': final,
+            'generated_answer': answer, 'abstained': abstained,
             'evidence': evidence, 'claims': claims, 'repairs': repairs,
             'w_dense': w_dense, 'latency_s': round(time.perf_counter() - t0, 2)}

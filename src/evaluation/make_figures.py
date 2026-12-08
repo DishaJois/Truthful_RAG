@@ -54,14 +54,14 @@ def fig_accuracy(cfgs):
         m = sum(v) / len(v); l, h = boot_ci(v)
         names.append(label); acc.append(100 * m); lo.append(100 * (m - l)); hi.append(100 * (h - m))
         notes.append(f'{sum(v)}/{len(v)}')
-    fig, ax = plt.subplots(figsize=(7.2, 3.8))
+    fig, ax = plt.subplots(figsize=(9.6, 3.9))
     x = np.arange(len(names))
-    bars = ax.bar(x, acc, width=0.56, color=BLUE, zorder=2)
+    bars = ax.bar(x, acc, width=0.6, color=BLUE, zorder=2)
     bars[-1].set_hatch('////'); bars[-1].set_facecolor('#a9cbf2'); bars[-1].set_edgecolor(BLUE)
     ax.errorbar(x, acc, yerr=[lo, hi], fmt='none', ecolor=TEXT2, elinewidth=1.2, capsize=4, zorder=3)
     for i, (a, n) in enumerate(zip(acc, notes)):
-        ax.text(i, min(a + hi[i], 100) + 2.5, f'{a:.1f}%\n({n})', ha='center', va='bottom', fontsize=9, color=TEXT)
-    ax.set_xticks(x, names); ax.set_ylim(0, 118); ax.set_yticks(range(0, 101, 20))
+        ax.text(i, min(a + hi[i], 100) + 2.5, f'{a:.1f}%\n({n})', ha='center', va='bottom', fontsize=8.5, color=TEXT)
+    ax.set_xticks(x, names, fontsize=9); ax.set_ylim(0, 118); ax.set_yticks(range(0, 101, 20))
     ax.set_ylabel('Answer correct (%, of 62 answerable)'); ax.grid(axis='x', visible=False)
     ax.set_title('Held-out answer accuracy by configuration')
     fig.text(0.01, -0.06, '68 held-out questions, cold cache; error bars = 95% bootstrap CI (2,000 resamples, seed 2026).\n'
@@ -76,16 +76,28 @@ def _shares(claims):
     return n, 100 * f / n, 100 * h / n, 100 * (n - f - h) / n
 
 
+def _delivered(rows, strict):
+    out = []
+    for r in rows:
+        if r['abstained']:
+            continue
+        if strict:
+            kept = {rep['original'] for rep in r.get('repairs', []) if rep['action'] == 'keep'}
+            out += [c for c in r['claim_states'] if c['claim'] in kept and c['state'] == 'SUPPORTED']
+        else:
+            out += [c for c in r['claim_states'] if c['state'] in KEEP]
+    return out
+
+
 def fig_hallucination():
-    D, E = load('D'), load('E')
-    draft = [c for r in D for c in r['claim_states'] if c.get('reason') not in NON_CLAIM]
-    deliv_d = [c for r in D if not r['abstained'] for c in r['claim_states'] if c['state'] in KEEP]
-    kept_e = {rep['original'] for r in E if not r['abstained'] for rep in r.get('repairs', []) if rep['action'] == 'keep'}
-    deliv_e = [c for r in E if not r['abstained'] for c in r['claim_states'] if c['claim'] in kept_e and c['state'] == 'SUPPORTED']
-    rows = [('Draft claims\n(before verification)', _shares(draft)),
-            ('Delivered by D', _shares(deliv_d)),
-            ('Delivered by E', _shares(deliv_e))]
-    fig, ax = plt.subplots(figsize=(7.6, 3.2))
+    C = load('C')
+    before = [c for r in C for c in r['claim_states'] if c.get('reason') not in NON_CLAIM]
+    rows = [('C: verified, not filtered\n(all claims delivered)', _shares(before)),
+            ('D: filtered', _shares(_delivered(load('D'), False))),
+            ('E: strict retention', _shares(_delivered(load('E'), True))),
+            ('D-NLI: filtered (NLI verifier)', _shares(_delivered(load('D-NLI'), False))),
+            ('E-NLI: strict (NLI verifier)', _shares(_delivered(load('E-NLI'), True)))]
+    fig, ax = plt.subplots(figsize=(8.2, 4.4))
     y = np.arange(len(rows))[::-1]
     for yi, (label, (n, f, h, u)) in zip(y, rows):
         left = 0
@@ -101,14 +113,14 @@ def fig_hallucination():
         else:
             ax.text(50, yi, '100% faithful, 0% hallucinated', va='center', ha='center', fontsize=9,
                     color='white', fontweight='bold')
-    ax.set_yticks(y, [r[0] for r in rows]); ax.set_xlim(0, 114); ax.set_ylim(-0.5, len(rows) - 0.2); ax.set_xticks(range(0, 101, 20))
-    ax.set_xlabel('Share of claims (%)'); ax.grid(axis='y', visible=False)
+    ax.set_yticks(y, [r[0] for r in rows], fontsize=9); ax.set_xlim(0, 114); ax.set_ylim(-0.5, len(rows) - 0.2)
+    ax.set_xticks(range(0, 101, 20)); ax.set_xlabel('Share of claims delivered to the user (%)'); ax.grid(axis='y', visible=False)
     handles = [plt.Rectangle((0, 0), 1, 1, color=c) for c in (BLUE, ORANGE, GRAY)]
     ax.legend(handles, ['Faithful (Supported / Partially supported)', 'Hallucinated (Contradicted / Unsupported)',
-                        'Unresolved'], loc='upper center', bbox_to_anchor=(0.45, -0.2), ncol=3, frameon=False, fontsize=8)
-    ax.set_title('Hallucinated claims: drafts vs. delivered answers (Config D/E)')
-    ax.text(-0.27, -0.42, 'Claim states assigned by the hybrid verifier (5-fold CV accuracy 0.850); 0% delivered holds by construction.',
-             fontsize=8, color=TEXT2, transform=ax.transAxes)
+                        'Unresolved'], loc='upper center', bbox_to_anchor=(0.4, -0.15), ncol=3, frameon=False, fontsize=8)
+    ax.set_title('Hallucination in delivered answers: 21.3% without filtering, 0% with it')
+    ax.text(-0.34, -0.3, 'Claim states assigned by the verifier (hybrid: 5-fold CV accuracy 0.850); 0% delivered holds by construction.',
+            fontsize=8, color=TEXT2, transform=ax.transAxes)
     fig.savefig(OUT / 'fig2_hallucination_reduction.png'); plt.close(fig)
 
 
@@ -166,7 +178,7 @@ def fig_abstention(cfgs):
         names.append(label)
         good.append(sum(r['abstained'] and r['type'] == 'unanswerable' for r in rows))
         bad.append(sum(r['abstained'] and r['type'] != 'unanswerable' for r in rows))
-    fig, ax = plt.subplots(figsize=(7.2, 3.6))
+    fig, ax = plt.subplots(figsize=(9.6, 3.8))
     x = np.arange(len(names))
     ax.bar(x, good, width=0.56, color=BLUE, zorder=2, label='Correct abstention (unanswerable, of 6)')
     ax.bar(x, bad, bottom=good, width=0.56, color=ORANGE, edgecolor='white', linewidth=2, zorder=2,
@@ -177,7 +189,7 @@ def fig_abstention(cfgs):
             ax.text(i, good[i] + bad[i] / 2, str(bad[i]), ha='center', va='center', color=TEXT, fontsize=9, fontweight='bold')
         tot = good[i] + bad[i]
         ax.text(i, tot + 0.6, f'precision {good[i]}/{tot}', ha='center', fontsize=8, color=TEXT2)
-    ax.set_xticks(x, names); ax.set_ylabel('Abstentions (of 68 questions)'); ax.grid(axis='x', visible=False)
+    ax.set_xticks(x, names, fontsize=9); ax.set_ylabel('Abstentions (of 68 questions)'); ax.grid(axis='x', visible=False)
     ax.set_ylim(0, max(g + b for g, b in zip(good, bad)) + 4)
     ax.legend(frameon=False, fontsize=8, loc='upper left')
     ax.set_title('Abstentions: all unanswerable questions declined, at a cost in coverage')
@@ -185,16 +197,22 @@ def fig_abstention(cfgs):
 
 
 def fig_tradeoff(cfgs):
-    fig, ax = plt.subplots(figsize=(6.4, 3.8))
+    pts = {}
     for c, label in cfgs:
         rows = load(c)
         a = [r for r in rows if r['type'] != 'unanswerable']
-        acc = 100 * sum(r['answer_correct'] for r in a) / len(a)
+        acc = round(100 * sum(r['answer_correct'] for r in a) / len(a), 1)
         lat = [r['latency_s'] for r in rows if r['latency_s'] < 1200]
-        m = sum(lat) / len(lat)
+        pts.setdefault((acc, round(sum(lat) / len(lat))), []).append(label.split(':')[0])
+    offsets = {'E-PG': (8, -3), 'A': (8, 2), 'B': (8, -10), 'C': (8, -3), 'D': (8, 6), 'E': (8, -12),
+               'D-NLI': (-10, 8)}
+    fig, ax = plt.subplots(figsize=(7.0, 4.0))
+    for (acc, m), labels in pts.items():
         ax.scatter(m, acc, s=70, color=BLUE, edgecolor='white', linewidth=2, zorder=3)
-        dy = {'E: strict': -12, 'D: +verify': 6}.get(label, -3)
-        ax.annotate(f'{label}  ({acc:.1f}%, {m:.0f} s)', (m, acc), textcoords='offset points', xytext=(8, dy), fontsize=9)
+        name = ' = '.join(labels)
+        dx, dy = offsets.get(labels[0], (8, -3))
+        ax.annotate(f'{name}  ({acc:.1f}%, {m} s)', (m, acc), textcoords='offset points', xytext=(dx, dy),
+                    ha='right' if dx < 0 else 'left', fontsize=9)
     ax.set_xscale('log'); ax.set_xlim(5, 1000); ax.set_ylim(50, 105)
     ax.set_xticks([5, 10, 30, 100, 300, 1000], ['5', '10', '30', '100', '300', '1000'])
     ax.set_xlabel('Mean cold-cache latency per question (s, log scale)'); ax.set_ylabel('Answer correct (%)')
@@ -206,6 +224,7 @@ def fig_tradeoff(cfgs):
 
 if __name__ == '__main__':
     OUT.mkdir(parents=True, exist_ok=True)
-    cfgs = [('A', 'A: RAG'), ('B', 'B: +KG'), ('D', 'D: +verify'), ('E', 'E: strict'), ('E-PG', 'E-PG')]
+    cfgs = [('A', 'A: RAG'), ('B', 'B: +KG'), ('C', 'C: +verify\n(label only)'), ('D', 'D: +filter'), ('E', 'E: strict'),
+            ('D-NLI', 'D-NLI'), ('E-NLI', 'E-NLI'), ('E-PG', 'E-PG')]
     fig_accuracy(cfgs); fig_hallucination(); fig_verifier(); fig_confusion(); fig_abstention(cfgs); fig_tradeoff(cfgs)
     print('\n'.join(sorted(str(p) for p in OUT.glob('*.png'))))

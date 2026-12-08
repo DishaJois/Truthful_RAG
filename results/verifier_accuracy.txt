@@ -4,3 +4,10 @@
 2026-11-27 | accuracy: 25 / 40 = 0.62
 2026-11-27 | accuracy: 16 / 40 = 0.4
 2026-11-27 | accuracy: 30 / 40 = 0.75
+2026-12-06 | llm verifier 5-fold CV (seed 2026) | accuracy: 30 / 40 = 0.750
+2026-12-06 | nli verifier 5-fold CV (seed 2026) | accuracy: 26 / 40 = 0.650
+2026-12-07 | hybrid verifier 5-fold CV (seed 2026) | accuracy: 35 / 40 = 0.875
+2026-12-07 | nli verifier 5-fold CV (seed 2026) | accuracy: 30 / 40 = 0.750
+2026-12-07 | hybrid verifier 5-fold CV (seed 2026) | accuracy: 35 / 40 = 0.875
+2026-12-07 | hybrid verifier 5-fold CV (seed 2026) | accuracy: 30 / 40 = 0.750
+2026-12-07 | hybrid verifier 5-fold CV (seed 2026) | accuracy: 34 / 40 = 0.850

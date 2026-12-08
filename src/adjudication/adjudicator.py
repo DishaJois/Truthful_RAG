@@ -36,7 +36,14 @@ def _row(claim, state, reason):
     }
 
 def adjudicate(verifications, question=None, entities=None, answer=None, kg_edges=None,
-               retrieved_ids=None, filter_claims=False, use_abstention=False, threshold=THETA):
+               retrieved_ids=None, filter_claims=False, use_abstention=False, threshold=THETA,
+               use_kg_check=True, use_risk_gate=True, report_conflicts=False):
+    """Assign states and build the delivered answer.
+
+    use_kg_check / use_risk_gate switch those rules off for ablations. With report_conflicts, a
+    CONFLICTING_EVIDENCE claim is delivered as an explicit "sources disagree" note citing its evidence
+    instead of being dropped, and it no longer counts toward abstention.
+    """
     q_state = question_state(question, entities)
     if q_state:
         return {
@@ -56,24 +63,30 @@ def adjudicate(verifications, question=None, entities=None, answer=None, kg_edge
     for v in verifications:
         # Stance- and severity-gated KG check: may boost or flag a
         # disagreement, never contradicts on its own.
-        s = apply_channels(dict(v), kg_edges, retrieved_ids)
-        if (s.get('risk_level') == 'high' and s['confidence'] < UNSAFE_FLOOR
+        s = apply_channels(dict(v), kg_edges, retrieved_ids) if use_kg_check else dict(v)
+        if (use_risk_gate and s.get('risk_level') == 'high' and s['confidence'] < UNSAFE_FLOOR
                 and s['state'] not in ('CONTRADICTED', 'UNSUPPORTED')):
             s['state'] = 'UNSAFE_TO_ANSWER'
         states.append(s)
 
     kept = [s for s in states if s['state'] in KEEP]
-    abstain = should_abstain(states, threshold) if use_abstention else False
+    conflicts = [s for s in states if s['state'] == 'CONFLICTING_EVIDENCE'] if report_conflicts else []
+    counted = [s for s in states if s not in conflicts]
+    abstain = (should_abstain(counted, threshold) if counted else not conflicts) if use_abstention else False
 
     if abstain:
         reasons = sorted({s['state'] for s in states if s['state'] not in KEEP})
         final = ABSTAIN_MSG + ' Reason: ' + ', '.join(reasons) + '.'
     elif filter_claims:
         final = ' '.join(s['claim'] for s in kept)
-        removed = len(states) - len(kept)
+        for s in conflicts:
+            ids = ', '.join(s.get('evidence_ids') or [])
+            final += f' Sources disagree on this point: {s["claim"]}' + (f' [{ids}]' if ids else '') + '.'
+        final = final.strip()
+        removed = len(states) - len(kept) - len(conflicts)
         if removed:
             final += ' (Note: ' + str(removed) + ' claim(s) removed because the evidence did not support them.)'
-        if not kept:
+        if not kept and not conflicts:
             abstain, final = True, ABSTAIN_MSG
     else:
         final = (answer or ' '.join(s['claim'] for s in states))

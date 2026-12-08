@@ -33,6 +33,15 @@ INFO = {
     'E-NLI': ('Strict retention (NLI only)', 'E with the NLI cross-encoder alone as verifier.'),
     'E-PG': ('Pair-grounded', 'Templated answer from an exact drug-pair DDInter record, else abstain.'),
 }
+# Component ablations of D (compare_question(..., ablations=True)); not shown in the app.
+ABLATIONS = ('D-noKG', 'D-noRisk', 'D-noCD', 'D+CR')
+INFO.update({
+    'D-noKG': ('D without KG check', 'D with the stance- and severity-gated KG check switched off.'),
+    'D-noRisk': ('D without risk gating', 'D without relabelling uncertain high-risk claims UNSAFE_TO_ANSWER.'),
+    'D-noCD': ('D without conflict detector', 'D with verifier stage (ii) switched off.'),
+    'D+CR': ('D reporting conflicts', 'D, but CONFLICTING_EVIDENCE claims are delivered as a sources-disagree note.'),
+})
+DETECTOR_REASON = 'evidence passages naming the claim drugs disagree on interaction risk'
 
 
 def _result(config, answer, abstained, evidence, claims, repairs, latency, generated=''):
@@ -51,8 +60,11 @@ def _strict(states, evidence):
     return ABSTAIN_MSG, True, repairs
 
 
-def compare_question(question, configs=ALL_CONFIGS, w_dense=0.6, top_k=5, max_kg_edges=5, theta=THETA):
+def compare_question(question, configs=ALL_CONFIGS, w_dense=0.6, top_k=5, max_kg_edges=5, theta=THETA,
+                     ablations=False):
     configs = [c for c in ALL_CONFIGS if c in configs]
+    if ablations and 'D' not in configs:
+        configs.append('D')
     t0 = time.perf_counter()
     evidence0 = retrieve(question, k=top_k, w_dense=w_dense)
     t_ret = time.perf_counter() - t0
@@ -109,6 +121,19 @@ def compare_question(question, configs=ALL_CONFIGS, w_dense=0.6, top_k=5, max_kg
         lat = t_ret + t_gen_b + t_ext + time.perf_counter() - t
         if d_cfg in configs:
             yield _result(d_cfg, res['final_answer'], res['abstain'], ev_b, res['claim_states'], [], lat, draft_b)
+        if ablations and backend == 'hybrid':
+            common = dict(question=question, entities=entities, answer=draft_b, kg_edges=kg_edges,
+                          retrieved_ids=retrieved, filter_claims=True, use_abstention=True, threshold=theta)
+            for name, kw in (('D-noKG', {'use_kg_check': False}), ('D-noRisk', {'use_risk_gate': False}),
+                             ('D+CR', {'report_conflicts': True})):
+                r2 = adjudicate([dict(v) for v in ver], **common, **kw)
+                yield _result(name, r2['final_answer'], r2['abstain'], ev_b, r2['claim_states'], [], lat, draft_b)
+            t2 = time.perf_counter()
+            ver_nocd = [verify_claim(v['claim'], ev_b, backend='hybrid', context_drugs=entities, use_conflict=False)
+                        if v.get('reason') == DETECTOR_REASON else dict(v) for v in ver]
+            r2 = adjudicate(ver_nocd, **common)
+            yield _result('D-noCD', r2['final_answer'], r2['abstain'], ev_b, r2['claim_states'], [],
+                          lat + time.perf_counter() - t2, draft_b)
         if e_cfg in configs:
             states = res['claim_states']
             if res['abstain'] or not states:

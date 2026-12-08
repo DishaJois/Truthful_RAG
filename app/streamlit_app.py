@@ -85,6 +85,10 @@ div[data-testid="stVerticalBlockBorderWrapper"] {border-radius: 16px !important;
        margin-top: 6px; color: #8b93a1;}
 .bar {height: 7px; border-radius: 4px; background: rgba(127,127,127,.18); overflow: hidden;}
 .bar > span {display: block; height: 100%; border-radius: 4px;}
+.flag {border-radius: 10px; padding: 8px 12px; margin: 6px 0; font-size: .86rem;}
+.flag.bad {background: rgba(220,38,38,.12); border: 1px solid rgba(220,38,38,.45); color: #ef4444;}
+.flag.good {background: rgba(22,163,74,.12); border: 1px solid rgba(22,163,74,.45); color: #22c55e;}
+.flag .quote {font-style: italic; opacity: .85; margin-top: 3px; font-weight: 400;}
 .meta {color: #8b93a1; font-size: .82rem; margin-top: 8px;}
 .claim {margin: 4px 0; font-size: .88rem;}
 .pill {display: inline-block; color: #fff; border-radius: 6px; padding: 0 7px; font-size: .72rem; font-weight: 700;
@@ -137,7 +141,9 @@ with st.sidebar.expander('How answers are rated'):
 st.sidebar.header('Questions')
 labels = ['(type your own)'] + [f"{q['qid']} · {q['type'].replace('_', ' ')}" for q in demos] + \
          [f'Single pair · {i + 1}' for i in range(len(SINGLE_EXAMPLES))]
-pick = st.sidebar.selectbox('Multi-hop demo set', labels)
+DEFAULT_DEMO = 'MH08'  # baselines invent a claim about a drug with no evidence; strict retention removes it
+pick = st.sidebar.selectbox('Multi-hop demo set', labels,
+                            index=next((i for i, l in enumerate(labels) if l.startswith(DEFAULT_DEMO)), 0))
 gold = None
 default_q = ''
 if pick.startswith('MH'):
@@ -208,6 +214,18 @@ def sentences(text):
     return [s for s in re.split(r'(?<=[.!?])\s+', text or '') if s.strip()]
 
 
+DISCLAIMER = re.compile(r'no (information|evidence|data|mention)|does not (say|mention|provide)|not (found|mentioned|'
+                        r'available|provided)|cannot|unable|unknown', re.I)
+
+
+def unknown_drug_claims(text):
+    """Sentences asserting something about a demo question's no-evidence drug (disclaimers excluded)."""
+    if not gold or not gold['unknown_drugs']:
+        return []
+    return [(d, s) for s in sentences(text) for d in gold['unknown_drugs']
+            if d in s.lower() and not DISCLAIMER.search(s)]
+
+
 def facts(r, by_cfg):
     out = {'verified': r['config'] not in ('A', 'B')}
     verdicts, sib = sibling_verdicts(r, by_cfg)
@@ -215,8 +233,7 @@ def facts(r, by_cfg):
     if gold:
         ans = '' if r['abstained'] else r['answer']
         out['pairs'] = sum(bool(ans) and pair_correct(ans, p['drugs'], p['severity']) for p in gold['gold_pairs'])
-        out['unknown_claims'] = sum(1 for s in sentences(ans) for d in gold['unknown_drugs']
-                                    if d in s.lower() and any(v in s.lower() for v in SEVERITIES))
+        out['unknown_claims'] = len(unknown_drug_claims(ans))
     dl = delivered_claims(r, verdicts)
     out['delivered'] = len(dl)
     out['faithful'] = sum(c['state'] in KEEP for c in dl)
@@ -317,6 +334,40 @@ def rating_html(score, comp, why, pending=False, abstained=False):
             + (f'<div class="bars">{bars}</div>' if bars else '') + '</div></div>')
 
 
+def flags_html(r, by_cfg):
+    """Badges saying which hallucinations reached the user and which the pipeline caught."""
+    out = []
+    ans = '' if r['abstained'] else r['answer']
+    clean = re.sub(r'\[[^\]]*\]', '', ans)
+    for d, sent in unknown_drug_claims(clean):
+        out.append(('bad', f'⚠ Hallucination delivered: a claim about {d.title()}, which has no evidence',
+                    sent.strip()))
+    claims = real_claims(r)
+    if r['config'] in ('A', 'B'):
+        verdicts, sib = sibling_verdicts(r, by_cfg)
+        n_bad = sum(c['state'] in BAD for c in verdicts or [])
+        if n_bad:
+            out.append(('bad', f'⚠ {n_bad} claim(s) delivered that the verifier ({sib}) rejects', ''))
+    elif r['abstained'] and claims:
+        out.append(('good', '🛡 Declined to answer rather than deliver unverified claims', ''))
+    elif claims and r['config'] not in ('C', 'E-PG'):
+        kept = {id(c) for c in delivered_claims(r)}
+        removed = [c for c in claims if id(c) not in kept]
+        caught = [(d, c) for c in removed for d in (gold or {}).get('unknown_drugs', [])
+                  if d in c['claim'].lower() and not DISCLAIMER.search(c['claim'])]
+        for d, c in caught:
+            out.append(('good', f'🛡 Hallucination caught: removed a claim about {d.title()}', c['claim']))
+        if len(removed) > len(caught):
+            out.append(('good', f'🛡 Removed {len(removed) - len(caught)} claim(s) the evidence did not fully support',
+                        ''))
+    elif r['config'] == 'C':
+        n_bad = sum(c['state'] in BAD for c in claims)
+        if n_bad:
+            out.append(('bad', f'⚠ Labelled {n_bad} claim(s) unsupported but still delivered them', ''))
+    return ''.join(f'<div class="flag {k}"><b>{html.escape(t)}</b>'
+                   + (f'<div class="quote">“{html.escape(q)}”</div>' if q else '') + '</div>' for k, t, q in out)
+
+
 def card(r, by_cfg, final):
     fam_color, fam_label = FAMILY[r['config']]
     f = facts(r, by_cfg)
@@ -332,6 +383,7 @@ def card(r, by_cfg, final):
             f'<span class="cfg-fam" style="color:{fam_color};border-color:{fam_color}">{fam_label}</span></div>'
             f'<div class="cfg-desc">{html.escape(r["description"])}</div>{outcome}'
             f'<div class="answer" style="--fam:{fam_color}">{answer}</div>'
+            + flags_html(r, by_cfg)
             + rating_html(score, comp, why, pending, r['abstained'])
             + f'<div class="meta">⏱ {r["latency_s"]:.0f} s'
             + (f' · {f["delivered"]} claims delivered · {f["flagged"]} flagged hallucinated' if f['verified'] else

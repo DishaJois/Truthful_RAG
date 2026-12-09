@@ -29,8 +29,9 @@ NON_CLAIM = ('no claims to verify', 'question-level check')
 def questions():
     from src.evaluation.run_ablation import heldout_questions
     qs = [dict(q, bench='heldout') for q in heldout_questions()]
-    qs += [dict(json.loads(l), bench='hard') for l in open('data/eval/hard_benchmark.jsonl', encoding='utf-8')
-           if l.strip()]
+    hard = Path('data/eval/hard_benchmark.jsonl')
+    if hard.exists():  # held-out runs first; a restart after the benchmark is built picks it up (resume)
+        qs += [dict(json.loads(l), bench='hard') for l in open(hard, encoding='utf-8') if l.strip()]
     return qs
 
 

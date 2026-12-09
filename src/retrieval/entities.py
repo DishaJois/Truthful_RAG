@@ -39,7 +39,7 @@ def _alias_targets(name):
     return []
 
 
-def detect_entities(text):
+def detect_entities(text, fuzzy=True):
     """Drug names in `text`, in order of appearance; brand aliases map to their generic names.
 
     Longest match wins: "arsenic trioxide" is found as one drug, not as "arsenic" + noise, and
@@ -80,8 +80,8 @@ def detect_entities(text):
                     hits.append((s, c))
                     break
 
-    # fuzzy match for misspellings of single long words not already covered
-    for tok, s, e in toks:
+    # fuzzy match for misspellings of single long words not already covered (slow: off for corpus mining)
+    for tok, s, e in (toks if fuzzy else []):
         if len(tok) < 6 or tok in STOP or not free(s, e):
             continue
         m = process.extractOne(tok, DRUGS, scorer=fuzz.ratio, score_cutoff=90)

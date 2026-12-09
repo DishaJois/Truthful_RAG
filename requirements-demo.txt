@@ -1,0 +1,13 @@
+# Packages for the DCAR-RAG Streamlit demo (app/streamlit_app.py). Tested with Python 3.14 on Windows 11.
+streamlit>=1.40
+altair>=5.0
+pandas>=2.0
+numpy>=1.26
+faiss-cpu>=1.8
+sentence-transformers>=3.0
+torch>=2.3
+transformers>=4.44
+rapidfuzz>=3.0
+networkx>=3.2
+ollama>=0.4
+scikit-learn>=1.4

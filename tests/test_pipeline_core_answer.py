@@ -105,7 +105,7 @@ def test_pipeline_returns_cited_core_fact_without_optional_generation(monkeypatc
         lambda *args, **kwargs: (_ for _ in ()).throw(AssertionError("generation should be skipped")),
     )
 
-    result = pipeline.run_pipeline("Does warfarin interact with aspirin?", "E")
+    result = pipeline.run_pipeline("Does warfarin interact with aspirin?", "E-PG")
 
     assert result["answer"] == (
         "The source DDInter record reports a major interaction between "
@@ -138,7 +138,7 @@ def test_pipeline_abstains_without_exact_supported_fact(monkeypatch):
         lambda *args, **kwargs: (_ for _ in ()).throw(AssertionError("generation should be skipped")),
     )
 
-    result = pipeline.run_pipeline("Does warfarin interact with aspirin?", "E")
+    result = pipeline.run_pipeline("Does warfarin interact with aspirin?", "E-PG")
 
     assert result["abstained"] is True
     assert "exact pair-and-severity" in result["answer"]

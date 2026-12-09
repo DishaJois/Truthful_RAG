@@ -17,3 +17,12 @@ results/llm_cache.sqlite
 **/__pycache__/
 
 desktop.ini
+.venv-ragas/
+
+# ablation working files (results kept: results/runs/final_ablation/*.jsonl)
+results/runs/final_ablation/cache/
+results/runs/final_ablation/superseded_*/
+results/runs/*.log
+results/ragas/
+results/_*
+results/verifier_eval_cache.sqlite

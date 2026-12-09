@@ -3,8 +3,13 @@
   "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
   "verifier_sim_threshold": 0.30,
   "abstain_threshold": 0.49,
-  "hybrid_dense_weight": 0.7,
+  "hybrid_dense_weight": 0.6,
   "ddi_cap": 2,
   "top_k": 5,
-  "kg_boost": 0.15
+  "max_kg_edges": 5,
+  "kg_boost": 0.15,
+  "unsafe_floor": 0.6,
+  "conflict_detector": "claim-conditioned: two-sentence windows naming the claim's drugs (both, if two) in the top 3 passages",
+  "kg_channel": "stance- and severity-gated: boost +0.15 on agreement with a retrieved edge passage; Conflicting_Evidence on denial of a DDInter major/moderate edge, severity mismatch or opposite direction; never Contradicted",
+  "nli_baseline_model": "cross-encoder/nli-deberta-v3-small"
 }

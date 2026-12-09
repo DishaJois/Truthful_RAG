@@ -1,0 +1,142 @@
+Verifier evaluation on data/eval/claim_gold.jsonl (40 claims)
+date: 2026-12-07
+labels: SUPPORTED=11, PARTIALLY_SUPPORTED=4, CONTRADICTED=9, CONFLICTING_EVIDENCE=4, INSUFFICIENT_EVIDENCE=6, UNSUPPORTED=6
+
+### Hybrid: Llama 3.2 3B + NLI contradiction override | MiniLM gate | claim-conditioned conflict detector ON
+
+5-fold stratified CV (seed=2026); tau grid [0.15, 0.2, 0.25, 0.3, 0.35, 0.4], NLI threshold grid [0.5, 0.6, 0.7, 0.8, 0.9, 0.95] selected on training folds
+
+fold   train  test    tau  nli_thr     acc
+1         32     8   0.30     0.80   1.000
+2         32     8   0.30     0.80   0.625
+3         32     8   0.30     0.80   0.875
+4         32     8   0.30     0.80   0.750
+5         32     8   0.30     0.80   1.000
+
+Out-of-fold (5-fold CV) results
+===============================
+accuracy: 34 / 40 = 0.850
+
+confusion matrix (rows = gold, cols = predicted)
+            SUP   PART CONTRA  CONFL  INSUF  UNSUP  total
+SUP          11      0      0      0      0      0     11
+PART          1      3      0      0      0      0      4
+CONTRA        1      1      7      0      0      0      9
+CONFL         0      0      0      4      0      0      4
+INSUF         0      1      1      0      4      0      6
+UNSUP         0      0      0      0      1      5      6
+total        13      5      8      4      5      5     40
+
+class                    precision  recall      f1  support
+SUPPORTED                    0.846   1.000   0.917       11
+PARTIALLY_SUPPORTED          0.600   0.750   0.667        4
+CONTRADICTED                 0.875   0.778   0.824        9
+CONFLICTING_EVIDENCE         1.000   1.000   1.000        4
+INSUFFICIENT_EVIDENCE        0.800   0.667   0.727        6
+UNSUPPORTED                  1.000   0.833   0.909        6
+macro avg                    0.854   0.838   0.841       40
+weighted avg                 0.860   0.850   0.849       40
+
+Reference: fixed tau = 0.30, NLI threshold = 0.80, in-sample (no tuning)
+========================================================================
+accuracy: 34 / 40 = 0.850
+
+confusion matrix (rows = gold, cols = predicted)
+            SUP   PART CONTRA  CONFL  INSUF  UNSUP  total
+SUP          11      0      0      0      0      0     11
+PART          1      3      0      0      0      0      4
+CONTRA        1      1      7      0      0      0      9
+CONFL         0      0      0      4      0      0      4
+INSUF         0      1      1      0      4      0      6
+UNSUP         0      0      0      0      1      5      6
+total        13      5      8      4      5      5     40
+
+class                    precision  recall      f1  support
+SUPPORTED                    0.846   1.000   0.917       11
+PARTIALLY_SUPPORTED          0.600   0.750   0.667        4
+CONTRADICTED                 0.875   0.778   0.824        9
+CONFLICTING_EVIDENCE         1.000   1.000   1.000        4
+INSUFFICIENT_EVIDENCE        0.800   0.667   0.727        6
+UNSUPPORTED                  1.000   0.833   0.909        6
+macro avg                    0.854   0.838   0.841       40
+weighted avg                 0.860   0.850   0.849       40
+
+Out-of-fold errors (gold -> predicted | claim)
+  CONTRA -> PART   | Ibuprofen safely reduces circulating levels of lithium in renal tubules.
+  CONTRA -> SUP    | Rifampin increases serum concentrations of oral contraceptives.
+   INSUF -> PART   | Levothyroxine and hydrochlorothiazide exhibit clinically significant receptor displacement
+   UNSUP -> INSUF  | Atorvastatin bioavailability increases when taken with grapefruit juice.
+   INSUF -> CONTRA | Metformin combined with furosemide triggers immediate metabolic clearance failure.
+    PART -> SUP    | Omeprazole reduces the antiplatelet efficacy of clopidogrel and doubles its renal excretio
+
+### Llama 3.2 3B verifier alone (baseline) | MiniLM gate | claim-conditioned conflict detector ON
+
+5-fold stratified CV (seed=2026); tau grid [0.15, 0.2, 0.25, 0.3, 0.35, 0.4] selected on training folds
+
+fold   train  test    tau  nli_thr     acc
+1         32     8   0.30        -   0.875
+2         32     8   0.30        -   0.500
+3         32     8   0.30        -   0.750
+4         32     8   0.30        -   0.625
+5         32     8   0.30        -   1.000
+
+Out-of-fold (5-fold CV) results
+===============================
+accuracy: 30 / 40 = 0.750
+
+confusion matrix (rows = gold, cols = predicted)
+            SUP   PART CONTRA  CONFL  INSUF  UNSUP  total
+SUP          11      0      0      0      0      0     11
+PART          1      3      0      0      0      0      4
+CONTRA        1      4      3      0      1      0      9
+CONFL         0      0      0      4      0      0      4
+INSUF         0      2      0      0      4      0      6
+UNSUP         0      0      0      0      1      5      6
+total        13      9      3      4      6      5     40
+
+class                    precision  recall      f1  support
+SUPPORTED                    0.846   1.000   0.917       11
+PARTIALLY_SUPPORTED          0.333   0.750   0.462        4
+CONTRADICTED                 1.000   0.333   0.500        9
+CONFLICTING_EVIDENCE         1.000   1.000   1.000        4
+INSUFFICIENT_EVIDENCE        0.667   0.667   0.667        6
+UNSUPPORTED                  1.000   0.833   0.909        6
+macro avg                    0.808   0.764   0.742       40
+weighted avg                 0.841   0.750   0.747       40
+
+Reference: fixed tau = 0.30, in-sample (no tuning)
+==================================================
+accuracy: 30 / 40 = 0.750
+
+confusion matrix (rows = gold, cols = predicted)
+            SUP   PART CONTRA  CONFL  INSUF  UNSUP  total
+SUP          11      0      0      0      0      0     11
+PART          1      3      0      0      0      0      4
+CONTRA        1      4      3      0      1      0      9
+CONFL         0      0      0      4      0      0      4
+INSUF         0      2      0      0      4      0      6
+UNSUP         0      0      0      0      1      5      6
+total        13      9      3      4      6      5     40
+
+class                    precision  recall      f1  support
+SUPPORTED                    0.846   1.000   0.917       11
+PARTIALLY_SUPPORTED          0.333   0.750   0.462        4
+CONTRADICTED                 1.000   0.333   0.500        9
+CONFLICTING_EVIDENCE         1.000   1.000   1.000        4
+INSUFFICIENT_EVIDENCE        0.667   0.667   0.667        6
+UNSUPPORTED                  1.000   0.833   0.909        6
+macro avg                    0.808   0.764   0.742       40
+weighted avg                 0.841   0.750   0.747       40
+
+Out-of-fold errors (gold -> predicted | claim)
+  CONTRA -> PART   | Ibuprofen safely reduces circulating levels of lithium in renal tubules.
+  CONTRA -> INSUF  | Ciprofloxacin therapy reliably decreases serum theophylline concentrations.
+  CONTRA -> PART   | Fluoxetine combined with phenelzine eliminates the incidence of serotonin syndrome.
+  CONTRA -> SUP    | Rifampin increases serum concentrations of oral contraceptives.
+   INSUF -> PART   | Levothyroxine and hydrochlorothiazide exhibit clinically significant receptor displacement
+   UNSUP -> INSUF  | Atorvastatin bioavailability increases when taken with grapefruit juice.
+  CONTRA -> PART   | Allopurinol reduces azathioprine toxicity by increasing its elimination.
+   INSUF -> PART   | Metformin combined with furosemide triggers immediate metabolic clearance failure.
+  CONTRA -> PART   | Diltiazem accelerates cyclosporine breakdown and decreases its blood level.
+    PART -> SUP    | Omeprazole reduces the antiplatelet efficacy of clopidogrel and doubles its renal excretio
+

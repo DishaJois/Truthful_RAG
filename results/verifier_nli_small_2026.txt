@@ -1,0 +1,158 @@
+Verifier evaluation on data/eval/claim_gold.jsonl (40 claims)
+date: 2026-12-06
+labels: SUPPORTED=11, PARTIALLY_SUPPORTED=4, CONTRADICTED=9, CONFLICTING_EVIDENCE=4, INSUFFICIENT_EVIDENCE=6, UNSUPPORTED=6
+
+### NLI cross-encoder verifier | MiniLM gate | claim-conditioned conflict detector ON
+
+5-fold stratified CV (seed=2026); tau grid [0.15, 0.2, 0.25, 0.3, 0.35, 0.4] selected on training folds
+
+fold   train  test    tau     acc
+1         32     8   0.30   0.500
+2         32     8   0.30   0.625
+3         32     8   0.30   0.750
+4         32     8   0.30   0.625
+5         32     8   0.30   0.750
+
+Out-of-fold (5-fold CV) results
+===============================
+accuracy: 26 / 40 = 0.650
+
+confusion matrix (rows = gold, cols = predicted)
+            SUP   PART CONTRA  CONFL  INSUF  UNSUP  total
+SUP           6      0      1      0      4      0     11
+PART          0      0      1      0      3      0      4
+CONTRA        0      0      8      0      1      0      9
+CONFL         0      0      0      4      0      0      4
+INSUF         0      0      3      0      3      0      6
+UNSUP         0      0      0      0      1      5      6
+total         6      0     13      4     12      5     40
+
+class                    precision  recall      f1  support
+SUPPORTED                    1.000   0.545   0.706       11
+PARTIALLY_SUPPORTED          0.000   0.000   0.000        4
+CONTRADICTED                 0.615   0.889   0.727        9
+CONFLICTING_EVIDENCE         1.000   1.000   1.000        4
+INSUFFICIENT_EVIDENCE        0.250   0.500   0.333        6
+UNSUPPORTED                  1.000   0.833   0.909        6
+macro avg                    0.644   0.628   0.613       40
+weighted avg                 0.701   0.650   0.644       40
+
+Reference: fixed tau = 0.30, in-sample (no tuning)
+==================================================
+accuracy: 26 / 40 = 0.650
+
+confusion matrix (rows = gold, cols = predicted)
+            SUP   PART CONTRA  CONFL  INSUF  UNSUP  total
+SUP           6      0      1      0      4      0     11
+PART          0      0      1      0      3      0      4
+CONTRA        0      0      8      0      1      0      9
+CONFL         0      0      0      4      0      0      4
+INSUF         0      0      3      0      3      0      6
+UNSUP         0      0      0      0      1      5      6
+total         6      0     13      4     12      5     40
+
+class                    precision  recall      f1  support
+SUPPORTED                    1.000   0.545   0.706       11
+PARTIALLY_SUPPORTED          0.000   0.000   0.000        4
+CONTRADICTED                 0.615   0.889   0.727        9
+CONFLICTING_EVIDENCE         1.000   1.000   1.000        4
+INSUFFICIENT_EVIDENCE        0.250   0.500   0.333        6
+UNSUPPORTED                  1.000   0.833   0.909        6
+macro avg                    0.644   0.628   0.613       40
+weighted avg                 0.701   0.650   0.644       40
+
+Out-of-fold errors (gold -> predicted | claim)
+     SUP -> INSUF  | Simvastatin exposure increases when administered concurrently with clarithromycin.
+     SUP -> CONTRA | Ibuprofen and lithium co-administration increases serum lithium concentrations.
+     SUP -> INSUF  | Fluoxetine combined with phenelzine increases the risk of serotonin syndrome.
+     SUP -> INSUF  | Rifampin decreases serum concentrations of oral contraceptives.
+  CONTRA -> INSUF  | Ibuprofen safely reduces circulating levels of lithium in renal tubules.
+   INSUF -> CONTRA | Metformin interacts pharmacokinetically with lisinopril.
+   INSUF -> CONTRA | Gabapentin alters the unbound plasma fraction of acetaminophen.
+   UNSUP -> INSUF  | Atorvastatin bioavailability increases when taken with grapefruit juice.
+   INSUF -> CONTRA | Metformin combined with furosemide triggers immediate metabolic clearance failure.
+    PART -> INSUF  | Ibuprofen increases the bleeding risk of warfarin and also lowers its absorption.
+    PART -> INSUF  | Cimetidine inhibits the elimination of trimipramine and causes irreversible liver failure.
+    PART -> INSUF  | Omeprazole reduces the antiplatelet efficacy of clopidogrel and doubles its renal excretio
+    PART -> CONTRA | Valproate increases the elimination half-life of lamotrigine from 26 to 70 hours and requi
+     SUP -> INSUF  | Coadministration of lomitapide with rosuvastatin and Tybost is contraindicated due to pote
+
+### NLI cross-encoder verifier | MiniLM gate | conflict detector OFF
+
+5-fold stratified CV (seed=2026); tau grid [0.15, 0.2, 0.25, 0.3, 0.35, 0.4] selected on training folds
+
+fold   train  test    tau     acc
+1         32     8   0.30   0.500
+2         32     8   0.30   0.500
+3         32     8   0.30   0.625
+4         32     8   0.30   0.500
+5         32     8   0.30   0.625
+
+Out-of-fold (5-fold CV) results
+===============================
+accuracy: 22 / 40 = 0.550
+
+confusion matrix (rows = gold, cols = predicted)
+            SUP   PART CONTRA  CONFL  INSUF  UNSUP  total
+SUP           6      0      1      0      4      0     11
+PART          0      0      1      0      3      0      4
+CONTRA        0      0      8      0      1      0      9
+CONFL         4      0      0      0      0      0      4
+INSUF         0      0      3      0      3      0      6
+UNSUP         0      0      0      0      1      5      6
+total        10      0     13      0     12      5     40
+
+class                    precision  recall      f1  support
+SUPPORTED                    0.600   0.545   0.571       11
+PARTIALLY_SUPPORTED          0.000   0.000   0.000        4
+CONTRADICTED                 0.615   0.889   0.727        9
+CONFLICTING_EVIDENCE         0.000   0.000   0.000        4
+INSUFFICIENT_EVIDENCE        0.250   0.500   0.333        6
+UNSUPPORTED                  1.000   0.833   0.909        6
+macro avg                    0.411   0.461   0.424       40
+weighted avg                 0.491   0.550   0.507       40
+
+Reference: fixed tau = 0.30, in-sample (no tuning)
+==================================================
+accuracy: 22 / 40 = 0.550
+
+confusion matrix (rows = gold, cols = predicted)
+            SUP   PART CONTRA  CONFL  INSUF  UNSUP  total
+SUP           6      0      1      0      4      0     11
+PART          0      0      1      0      3      0      4
+CONTRA        0      0      8      0      1      0      9
+CONFL         4      0      0      0      0      0      4
+INSUF         0      0      3      0      3      0      6
+UNSUP         0      0      0      0      1      5      6
+total        10      0     13      0     12      5     40
+
+class                    precision  recall      f1  support
+SUPPORTED                    0.600   0.545   0.571       11
+PARTIALLY_SUPPORTED          0.000   0.000   0.000        4
+CONTRADICTED                 0.615   0.889   0.727        9
+CONFLICTING_EVIDENCE         0.000   0.000   0.000        4
+INSUFFICIENT_EVIDENCE        0.250   0.500   0.333        6
+UNSUPPORTED                  1.000   0.833   0.909        6
+macro avg                    0.411   0.461   0.424       40
+weighted avg                 0.491   0.550   0.507       40
+
+Out-of-fold errors (gold -> predicted | claim)
+     SUP -> INSUF  | Simvastatin exposure increases when administered concurrently with clarithromycin.
+     SUP -> CONTRA | Ibuprofen and lithium co-administration increases serum lithium concentrations.
+     SUP -> INSUF  | Fluoxetine combined with phenelzine increases the risk of serotonin syndrome.
+     SUP -> INSUF  | Rifampin decreases serum concentrations of oral contraceptives.
+  CONTRA -> INSUF  | Ibuprofen safely reduces circulating levels of lithium in renal tubules.
+   INSUF -> CONTRA | Metformin interacts pharmacokinetically with lisinopril.
+   INSUF -> CONTRA | Gabapentin alters the unbound plasma fraction of acetaminophen.
+   UNSUP -> INSUF  | Atorvastatin bioavailability increases when taken with grapefruit juice.
+   INSUF -> CONTRA | Metformin combined with furosemide triggers immediate metabolic clearance failure.
+    PART -> INSUF  | Ibuprofen increases the bleeding risk of warfarin and also lowers its absorption.
+    PART -> INSUF  | Cimetidine inhibits the elimination of trimipramine and causes irreversible liver failure.
+    PART -> INSUF  | Omeprazole reduces the antiplatelet efficacy of clopidogrel and doubles its renal excretio
+    PART -> CONTRA | Valproate increases the elimination half-life of lamotrigine from 26 to 70 hours and requi
+   CONFL -> SUP    | Ibuprofen is safe with warfarin.
+   CONFL -> SUP    | Oral miconazole can be safely combined with glimepiride without blood glucose changes.
+   CONFL -> SUP    | Fluvastatin may be co-administered with gemfibrozil.
+   CONFL -> SUP    | Milnacipran does not affect blood pressure when combined with norepinephrine.
+     SUP -> INSUF  | Coadministration of lomitapide with rosuvastatin and Tybost is contraindicated due to pote
+

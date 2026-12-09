@@ -108,6 +108,14 @@ python -u -m src.evaluation.run_corrected 2>&1 | tee -a run_qwen.log
 It prints one line per question, `12/128 q072 (heldout) 35s`, up to `128/128`.
 If it stops for any reason, run the same command again: it continues where it left off.
 
+## Step 6b. Verifier accuracy with Qwen (about 10 min)
+
+Qwen also labels claims in the verifier, so re-measure the verifier on the 40 gold claims
+(with Llama it was 0.850 cross-validated):
+```bash
+python -m src.verification.cv_verifier --out results/runs/corrected_qwen2.5-7b/verifier_cv_qwen.txt
+```
+
 ## Step 7. Summary
 
 ```bash
@@ -138,6 +146,14 @@ If push is not possible there, copy the folder `results/runs/corrected_qwen2.5-7
 | `ModuleNotFoundError: src` | run commands from the `Truthful_RAG` folder (repository root) |
 | Hugging Face download blocked | the college proxy: `export HTTPS_PROXY=http://<proxy>:<port>` (ask the lab admin) |
 | GPU has under 8 GB | use `qwen2.5:7b-instruct-q3_K_M`, set `TRUTHFULRAG_MODEL` to that name, and say so in the paper |
+
+## What to expect
+
+You get the **same experiment**, not the same numbers. Questions, configurations (A–E, ablations), thresholds
+and scoring are identical, so the Qwen results sit directly next to the Llama ones in one table. The answers
+themselves come from a different model, so accuracy, abstention and hallucination rates will differ. That
+difference is the finding. Compare against the corrected Llama run (`results/runs/corrected/`), not the older
+figures in the paper.
 
 ## What is held fixed
 

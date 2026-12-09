@@ -4,7 +4,11 @@ and component ablations, in one pass per question with shared work (src.pipeline
     python -m src.evaluation.run_corrected            # run (resumes; one JSONL per configuration)
     python -m src.evaluation.run_corrected --summarize
 
-Outputs results/runs/corrected/<config>.jsonl and summary.md. The LLM cache is a fresh file for this run, so
+Another generator (e.g. on a GPU machine):
+    TRUTHFULRAG_MODEL=qwen2.5:7b python -m src.evaluation.run_corrected       # -> results/runs/corrected_qwen2.5-7b/
+
+Outputs results/runs/corrected[_<model>]/<config>.jsonl and summary.md (the default llama3.2:3b keeps the
+original folder). The LLM cache is a fresh file for this run, so
 generation is cold the first time; per-configuration latency counts the shared steps it depends on.
 """
 import argparse
@@ -15,7 +19,16 @@ import time
 from collections import defaultdict
 from pathlib import Path
 
-OUT = Path('results/runs/corrected')
+DEFAULT_MODEL = 'llama3.2:3b'
+
+
+def _out_dir(model):
+    if model == DEFAULT_MODEL:
+        return Path('results/runs/corrected')
+    return Path('results/runs/corrected_' + re.sub(r'[^A-Za-z0-9.]+', '-', model).strip('-'))
+
+
+OUT = _out_dir(os.environ.get('TRUTHFULRAG_MODEL', DEFAULT_MODEL))
 CONFIGS = ('A', 'B', 'C', 'D', 'E', 'D-NLI', 'E-NLI', 'E-PG')
 ALL = CONFIGS + ('D-noKG', 'D-noRisk', 'D-noCD', 'D+CR')
 SEV = re.compile(r'\b(major|moderate|minor)\b', re.I)
@@ -133,7 +146,7 @@ def mcnemar(a_rows, b_rows):
 
 
 def summarize():
-    lines = ['# Corrected evaluation (entity-detection fix)', '']
+    lines = [f"Generator: {os.environ.get('TRUTHFULRAG_MODEL', DEFAULT_MODEL)}", '','# Corrected evaluation (entity-detection fix)', '']
     rows = {c: _load(c) for c in ALL}
     for bench, types in (('heldout', None), ('hard', ('conflict', 'no_evidence', 'regimen'))):
         lines += [f'## {bench}', '', '| Config | ' + ('Correct | ' if not types else
@@ -182,5 +195,8 @@ def summarize():
 if __name__ == '__main__':
     ap = argparse.ArgumentParser()
     ap.add_argument('--summarize', action='store_true')
+    ap.add_argument('--out', help='output folder (default: per-model, see module docstring)')
     args = ap.parse_args()
+    if args.out:
+        OUT = Path(args.out)
     summarize() if args.summarize else run()

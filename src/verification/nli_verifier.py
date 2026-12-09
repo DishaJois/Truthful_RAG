@@ -27,7 +27,8 @@ def _load():
         from sentence_transformers import CrossEncoder
         import torch
         # float32: the base checkpoint defaults to float16, which is very slow on CPU.
-        _model = CrossEncoder(NLI_MODEL, device='cpu', max_length=512,
+        # TRUTHFULRAG_NLI_DEVICE=cuda on a GPU machine; float32 is kept so scores match the CPU runs.
+        _model = CrossEncoder(NLI_MODEL, device=os.environ.get('TRUTHFULRAG_NLI_DEVICE', 'cpu'), max_length=512,
                               model_kwargs={'dtype': torch.float32})
         # (int8 quantization was tested and rejected: hybrid CV fell from 0.875 to 0.750.)
         _id2label = {int(k): v.lower() for k, v in _model.config.id2label.items()}

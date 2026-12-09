@@ -78,11 +78,21 @@ def mine(n, seed):
         c = json.loads(line)
         if c['chunk_id'].startswith('dd_'):
             continue
+        # co-mention (for no-evidence pairs) from the passage's indexed drug list: cheap and complete enough
+        listed = sorted({d.lower() for d in c.get('drugs', []) if ok_drug(d.lower())})
+        comention.update(itertools.combinations(listed, 2))
+        if not NO_EFFECT.search(c['text']):
+            continue  # only passages with a no-effect cue can hold a conflict
         for s in sentences(c['text']):
-            ds = [d for d in detect_entities(s) if ok_drug(d)]
-            for a, b in itertools.combinations(sorted(set(ds)), 2):
+            if not NO_EFFECT.search(s):
+                continue
+            ds = sorted(set(detect_entities(s, fuzzy=False)))
+            for a, b in itertools.combinations([d for d in ds if ok_drug(d)], 2):
                 comention.add((a, b))
-                if NO_EFFECT.search(s) and sev.get((a, b)) in ('major', 'moderate') and (a, b) not in seen_q:
+            # a conflict only when the no-effect sentence names exactly these two drugs (not a list of many)
+            if len(ds) == 2 and all(ok_drug(d) for d in ds):
+                a, b = ds
+                if sev.get((a, b)) in ('major', 'moderate') and (a, b) not in seen_q:
                     conflicts.append({'pair': (a, b), 'sentence': s, 'fda_chunk': c['chunk_id']})
     by_pair = {}
     for x in conflicts:

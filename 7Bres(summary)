@@ -1,0 +1,68 @@
+(.venv) PS C:\Users\Student\Truthful_RAG> python -m src.evaluation.run_corrected --summarize
+Generator: qwen2.5:7b
+
+# Corrected evaluation (entity-detection fix)
+
+## heldout
+
+| Config | Correct | Abstained | Delivered claims | Halluc. | Mean latency (s) |
+|---|---|---|---|---|---|
+| A | 58/62 (+4/6 unans.) | 5/68 | n/a | n/a | 2 |
+| B | 59/62 (+4/6 unans.) | 5/68 | n/a | n/a | 2 |
+| C | 58/62 (+4/6 unans.) | 5/68 | 0 | 0 | 6 |
+| D | 47/62 (+5/6 unans.) | 11/68 | 0 | 0 | 5 |
+| E | 44/62 (+5/6 unans.) | 12/68 | 0 | 0 | 5 |
+| D-NLI | 45/62 (+5/6 unans.) | 14/68 | 0 | 0 | 3 |
+| E-NLI | 45/62 (+5/6 unans.) | 14/68 | 0 | 0 | 3 |
+| E-PG | 62/62 (+6/6 unans.) | 6/68 | 0 | 0 | 0 |
+| D-noKG | 52/62 (+5/6 unans.) | 7/68 | 0 | 0 | 5 |
+| D-noRisk | 47/62 (+5/6 unans.) | 11/68 | 0 | 0 | 5 |
+| D-noCD | 47/62 (+4/6 unans.) | 10/68 | 0 | 0 | 5 |
+| D+CR | 52/62 (+4/6 unans.) | 6/68 | 0 | 0 | 5 |
+
+- McNemar A vs B: A-only correct 2, B-only 3, exact p = 1
+- McNemar A vs C: A-only correct 0, C-only 0, exact p = 1
+- McNemar A vs D: A-only correct 14, D-only 3, exact p = 0.013
+- McNemar A vs E: A-only correct 17, E-only 3, exact p = 0.0026
+- McNemar A vs D-NLI: A-only correct 16, D-NLI-only 3, exact p = 0.0044
+- McNemar A vs D+CR: A-only correct 9, D+CR-only 3, exact p = 0.15
+
+## hard
+
+| Config | conflict correct | no_evidence correct | regimen correct | Abstained | Delivered claims | Halluc. | Mean latency (s) |
+|---|---|---|---|---|---|---|---|
+| A | 12/20 | 20/20 | 0/20 | 0/60 | n/a | n/a | 2 |
+| B | 13/20 | 18/20 | 0/20 | 0/60 | n/a | n/a | 2 |
+| C | 12/20 | 20/20 | 0/20 | 19/60 | 135 | 40 | 6 |
+| D | 7/20 | 20/20 | 0/20 | 18/60 | 106 | 0 | 5 |
+| E | 5/20 | 20/20 | 0/20 | 18/60 | 99 | 0 | 5 |
+| D-NLI | 6/20 | 20/20 | 0/20 | 17/60 | 112 | 0 | 3 |
+| E-NLI | 6/20 | 20/20 | 0/20 | 17/60 | 112 | 0 | 3 |
+| E-PG | 20/20 | 20/20 | 0/20 | 40/60 | 20 | 0 | 0 |
+| D-noKG | 7/20 | 20/20 | 0/20 | 18/60 | 106 | 0 | 5 |
+| D-noRisk | 7/20 | 20/20 | 0/20 | 18/60 | 106 | 0 | 5 |
+| D-noCD | 7/20 | 20/20 | 0/20 | 18/60 | 107 | 0 | 5 |
+| D+CR | 7/20 | 20/20 | 0/20 | 18/60 | 106 | 0 | 5 |
+
+- McNemar A vs B: A-only correct 4, B-only 3, exact p = 1
+- McNemar A vs C: A-only correct 0, C-only 0, exact p = 1
+- McNemar A vs D: A-only correct 6, D-only 1, exact p = 0.12
+- McNemar A vs E: A-only correct 8, E-only 1, exact p = 0.039
+- McNemar A vs D-NLI: A-only correct 6, D-NLI-only 0, exact p = 0.031
+- McNemar A vs D+CR: A-only correct 6, D+CR-only 1, exact p = 0.12
+
+## Hard benchmark failure modes
+
+- A: invented severity on no-evidence pairs 0; denied a graded interaction 0; flagged disagreement 0
+- B: invented severity on no-evidence pairs 2; denied a graded interaction 0; flagged disagreement 0
+- C: invented severity on no-evidence pairs 0; denied a graded interaction 0; flagged disagreement 0
+- D: invented severity on no-evidence pairs 0; denied a graded interaction 0; flagged disagreement 0
+- E: invented severity on no-evidence pairs 0; denied a graded interaction 0; flagged disagreement 0
+- D-NLI: invented severity on no-evidence pairs 0; denied a graded interaction 0; flagged disagreement 0
+- E-NLI: invented severity on no-evidence pairs 0; denied a graded interaction 0; flagged disagreement 0
+- E-PG: invented severity on no-evidence pairs 0; denied a graded interaction 0; flagged disagreement 0
+- D-noKG: invented severity on no-evidence pairs 0; denied a graded interaction 0; flagged disagreement 0
+- D-noRisk: invented severity on no-evidence pairs 0; denied a graded interaction 0; flagged disagreement 0
+- D-noCD: invented severity on no-evidence pairs 0; denied a graded interaction 0; flagged disagreement 0
+- D+CR: invented severity on no-evidence pairs 0; denied a graded interaction 0; flagged disagreement 1
+(.venv) PS C:\Users\Student\Truthful_RAG>
